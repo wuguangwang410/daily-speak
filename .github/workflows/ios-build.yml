@@ -46,8 +46,8 @@ jobs:
           rm -rf build/ios/ipa/Payload
           mkdir -p build/ios/ipa/Payload
           cp -R "$APP_PATH" build/ios/ipa/Payload/
-          (cd build/ios/ipa && zip -r -q ../../daily-speak-unsigned.ipa Payload)
-          ls -lh daily-speak-unsigned.ipa
+          (cd build/ios/ipa && zip -r -q "$GITHUB_WORKSPACE/daily-speak-unsigned.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/daily-speak-unsigned.ipa"
 
       - name: 上传 IPA 产物
         uses: actions/upload-artifact@v4
