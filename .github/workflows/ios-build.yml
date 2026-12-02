@@ -35,12 +35,23 @@ jobs:
         working-directory: ios
         run: pod install
 
-      - name: 编译未签名 IPA
+      - name: 编译未签名 Archive
         run: flutter build ipa --release --no-codesign
+
+      - name: 从 Archive 组装未签名 IPA
+        run: |
+          set -e
+          APP_PATH="$(find build/ios/archive/Runner.xcarchive/Products/Applications -maxdepth 2 -name '*.app' | head -n1)"
+          echo "App bundle: $APP_PATH"
+          rm -rf build/ios/ipa/Payload
+          mkdir -p build/ios/ipa/Payload
+          cp -R "$APP_PATH" build/ios/ipa/Payload/
+          (cd build/ios/ipa && zip -r -q ../../daily-speak-unsigned.ipa Payload)
+          ls -lh daily-speak-unsigned.ipa
 
       - name: 上传 IPA 产物
         uses: actions/upload-artifact@v4
         with:
           name: daily-speak-ios-unsigned
-          path: build/ios/ipa/*.ipa
+          path: daily-speak-unsigned.ipa
           retention-days: 14
