@@ -1,0 +1,46 @@
+name: iOS 自测打包
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+# 云端 Mac 编译「未签名」IPA：不在 CI 做开发者签名，产物回 Windows 用 Sideloadly + 免费 Apple ID 侧载
+jobs:
+  build-ios:
+    name: 云端 Mac 编译未签名 IPA
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 安装 Flutter 3.47.7 (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+
+      - name: 环境诊断
+        run: |
+          flutter --version
+          flutter doctor -v
+          pod --version
+          xcodebuild -version
+
+      - name: 获取 Dart 依赖
+        run: flutter pub get
+
+      - name: CocoaPods 安装
+        working-directory: ios
+        run: pod install
+
+      - name: 编译未签名 IPA
+        run: flutter build ipa --release --no-codesign
+
+      - name: 上传 IPA 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-speak-ios-unsigned
+          path: build/ios/ipa/*.ipa
+          retention-days: 14
