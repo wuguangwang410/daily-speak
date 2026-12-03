@@ -12,6 +12,7 @@ import '../services/deep_report_store.dart';
 import '../services/growth_record_store.dart';
 import '../widgets/app_ui.dart';
 import 'deep_report_detail_page.dart';
+import 'member_plans_page.dart';
 
 class DiagnosisPage extends StatefulWidget {
   /// 会员空态「去临场模拟」跳训练 Tab（由 MainScaffold 注入）
@@ -334,9 +335,30 @@ class DiagnosisPageState extends State<DiagnosisPage> {
                 ),
               ),
             const SizedBox(height: 6),
-            const Text('支付通道对接中，当前为演示环境', style: TextStyle(fontSize: 10, color: AppColors.textHint)),
+            const Text('开通会员后解锁以上能力，到期前可随时续费。', style: TextStyle(fontSize: 10, color: AppColors.textHint)),
             const SizedBox(height: 14),
-            UiPrimaryButton(text: '我知道了', onTap: () => Navigator.of(ctx).pop()),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('我知道了', style: TextStyle(color: AppColors.textSecondary)),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: UiPrimaryButton(
+                    text: '去开通',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const MemberPlansPage()),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

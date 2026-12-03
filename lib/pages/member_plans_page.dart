@@ -1,6 +1,6 @@
-/// 会员开通 / 付费页（第 13 天 · 静态稿）
+/// 会员开通 / 付费页。
 /// 套餐档位、价格、推荐标签、折合文案全部由后台 `/plans` 配置下发；
-/// 本期下单仅为沙箱占位，不接真实支付、不改会员身份、不绕会员闸门。
+/// 下单走 OrderService 沙箱闭环（下单→模拟支付→刷新权威会员态），不接真实收款、不绕服务端闸门。
 library;
 
 import 'package:flutter/material.dart';
@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 import '../models/plan.dart';
 import '../models/user_entitlement.dart';
+import '../services/order_service.dart';
 import '../services/plan_service.dart';
 import '../widgets/app_ui.dart';
 
@@ -22,6 +23,7 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
   List<PlanItem> _plans = PlanService.plans;
   String? _selectedId;
   bool _loading = true;
+  bool _paying = false;
 
   @override
   void initState() {
@@ -85,9 +87,11 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
           const SizedBox(height: 20),
           if (!member)
             UiPrimaryButton(
-              text: _selected == null
-                  ? '请选择套餐'
-                  : '开通会员 · ${_selected!.priceLabel}',
+              text: _paying
+                  ? '处理中…'
+                  : _selected == null
+                      ? '请选择套餐'
+                      : '开通会员 · ${_selected!.priceLabel}',
               onTap: _onCheckout,
             )
           else
@@ -103,29 +107,61 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
     );
   }
 
-  /// 本期静态占位：不接真实支付、不改会员身份、不绕闸门。
-  void _onCheckout() {
+  /// 下单 → 沙箱支付 → 刷新权威会员态；当前为沙箱演示，不产生真实扣款。
+  Future<void> _onCheckout() async {
     final plan = _selected;
-    if (plan == null) return;
-    showDialog<void>(
+    if (plan == null || _paying) return;
+
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('支付通道接入中', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.textPrimary)),
+        title: const Text('确认开通', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.textPrimary)),
         content: Text(
-          '本期为静态演示，暂不产生真实订单。\n所选套餐：${plan.title}（${plan.priceLabel}）。\n正式接入支付宝 / 微信沙箱后，在此完成支付与权益到账。',
+          '所选套餐：${plan.title}（${plan.priceLabel}）\n当前为沙箱演示环境，不产生真实扣款。',
+          style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.7),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('再想想', style: TextStyle(color: AppColors.textHint)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('确认开通'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _paying = true);
+    final res = await OrderService.checkout(plan);
+    if (!mounted) return;
+    setState(() => _paying = false);
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(res.ok ? '开通成功' : '开通未完成', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.textPrimary)),
+        content: Text(
+          res.ok ? '会员已生效，可返回首页使用全部会员能力。' : (res.reason ?? '请稍后重试'),
           style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.7),
         ),
         actions: [
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0),
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('我知道了'),
+            child: const Text('好的'),
           ),
         ],
       ),
     );
+    if (res.ok && mounted) setState(() {});
   }
 
   Widget _headCard(bool member) {

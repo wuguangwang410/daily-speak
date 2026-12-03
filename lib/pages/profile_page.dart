@@ -87,7 +87,7 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 _placeholderRow(Icons.assignment_outlined, '训练记录', '记录与回看历史训练'),
                 _entryRow(context, Icons.workspace_premium_outlined, '会员中心', '权益、额度与开通状态'),
-                _entryRow(context, Icons.payment_outlined, '套餐开通', '套餐档位与支付通道'),
+                _entryRow(context, Icons.payment_outlined, '套餐开通', '套餐档位、价格与续费'),
                 _placeholderRow(Icons.settings_outlined, '设置', '通知、缓存与账号'),
               ],
             ),

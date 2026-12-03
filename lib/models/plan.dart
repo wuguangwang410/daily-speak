@@ -9,6 +9,7 @@ class PlanItem {
   final num price;
   final String currency;
   final String durationText;
+  final num? periodMonths; // null = 终身会员；正数 = 有效月数
   final String perUnit;
   final String tag;
   final bool highlight;
@@ -23,6 +24,7 @@ class PlanItem {
     required this.price,
     this.currency = '¥',
     this.durationText = '',
+    this.periodMonths,
     this.perUnit = '',
     this.tag = '',
     this.highlight = false,
@@ -43,6 +45,7 @@ class PlanItem {
       price: (json['price'] as num?) ?? 0,
       currency: (json['currency'] as String?) ?? '¥',
       durationText: (json['durationText'] as String?) ?? '',
+      periodMonths: json['periodMonths'] as num?,
       perUnit: (json['perUnit'] as String?) ?? '',
       tag: (json['tag'] as String?) ?? '',
       highlight: json['highlight'] == true,

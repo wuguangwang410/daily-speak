@@ -19,6 +19,7 @@ import 'ai_tools_page.dart';
 import 'case_detail_page.dart';
 import 'cases_page.dart';
 import 'library_page.dart';
+import 'member_plans_page.dart';
 import 'poem_list_page.dart';
 import 'quote_page.dart';
 import 'rec_page.dart';
@@ -840,7 +841,9 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           TextButton(
-            onPressed: () => _toast('会员付费接入中'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MemberPlansPage()),
+            ),
             child: const Text(
               '了解会员',
               style: TextStyle(fontSize: 11, color: AppColors.primaryDeep),

@@ -10,7 +10,7 @@ class AppConfig {
   static const String appName = '每日一说';
 
   /// 版本号
-  static const String version = '1.0.0';
+  static const String version = '1.0.1';
 
   /// 后端主机地址（编译期可注入，无需改代码即可在服务器/本机间切换）
   /// - 默认：阿里云轻量服务器公网 IP（杭州，8090 后端）
