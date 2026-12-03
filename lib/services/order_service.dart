@@ -7,7 +7,7 @@ import 'package:dio/dio.dart';
 
 import '../core/app_config.dart';
 import '../models/plan.dart';
-import 'profile_service.dart';
+import 'auth_service.dart';
 import 'quota_service.dart';
 
 class OrderService {
@@ -19,7 +19,8 @@ class OrderService {
     receiveTimeout: const Duration(seconds: 6),
   ));
 
-  static String get _uid => ProfileService.instance.deviceId;
+  static String get _uid => AuthService.instance.uid;
+  static Options get _auth => Options(headers: AuthService.instance.authHeaders);
 
   /// 下单 + 沙箱支付一体流程；成功后拉取权威会员态（/me）落本地。
   /// 返回 [ok] 是否开通成功，[orderId] 为订单号（下单成功即有），[reason] 失败原因。
@@ -30,6 +31,7 @@ class OrderService {
       final r1 = await _dio.post<dynamic>(
         '/orders',
         data: {'deviceId': _uid, 'planId': plan.planId},
+        options: _auth,
       );
       final d1 = r1.data is Map ? Map<String, dynamic>.from(r1.data as Map) : <String, dynamic>{};
       final order1 = d1['order'] is Map ? Map<String, dynamic>.from(d1['order'] as Map) : <String, dynamic>{};
@@ -42,6 +44,7 @@ class OrderService {
       final r2 = await _dio.post<dynamic>(
         '/orders/$orderId/pay',
         data: {'deviceId': _uid},
+        options: _auth,
       );
       final d2 = r2.data is Map ? Map<String, dynamic>.from(r2.data as Map) : <String, dynamic>{};
       if (d2['ok'] != true) {

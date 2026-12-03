@@ -377,6 +377,7 @@ class _RecPageState extends State<RecPage> {
             createdAt: DateTime.now(),
             durationSec: _recT,
             scoreVersion: kScoreVersionV2,
+            snapshot: result.toJson(),
           ));
         } catch (_) {}
         // 不自动跳报告页：会抢走页面，让人来不及试听录音

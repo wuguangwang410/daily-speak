@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/growth_record.dart';
+import 'sync_service.dart';
 
 class GrowthRecordStore {
   GrowthRecordStore._();
@@ -53,6 +54,23 @@ class GrowthRecordStore {
 
   static int get count => _cache.length;
 
+  static String _key(GrowthRecord r) =>
+      '${r.materialId}|${r.createdAt.toIso8601String()}';
+
+  /// 云端记录并入本地：同键保留本地，云端独有补入（#237）。
+  static Future<void> mergeFromCloud(List<GrowthRecord> cloud) async {
+    await load();
+    final localKeys = _cache.map(_key).toSet();
+    for (final c in cloud) {
+      if (!localKeys.contains(_key(c))) _cache.add(c);
+    }
+    await _persist();
+  }
+
+  /// 本地全量 JSON（上报云端用）。
+  static List<Map<String, dynamic>> snapshotJson() =>
+      _cache.map((e) => e.toJson()).toList();
+
   static Future<void> add(GrowthRecord r) async {
     await load();
     _cache.add(r);
@@ -61,6 +79,7 @@ class GrowthRecordStore {
       _cache.removeRange(0, _cache.length - _maxKeep);
     }
     await _persist();
+    SyncService.schedulePush();
   }
 
   static Future<void> _persist() async {

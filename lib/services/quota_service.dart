@@ -7,13 +7,14 @@ import 'package:dio/dio.dart';
 
 import '../core/app_config.dart';
 import '../models/user_entitlement.dart';
+import 'auth_service.dart';
 import 'profile_service.dart';
 
 class QuotaService {
   QuotaService._();
 
-  /// 设备级标识（由 ProfileService 持久化的 deviceId；正式接账号体系后替换为真实 userId）
-  static String get uid => ProfileService.instance.deviceId;
+  /// 统一身份：已登录用账号 userId，否则退回设备 deviceId（游客）。
+  static String get uid => AuthService.instance.uid;
 
   static final Dio _dio = Dio(BaseOptions(
     baseUrl: AppConfig.evalBaseUrl,
@@ -38,7 +39,9 @@ class QuotaService {
   /// 拉取权威会员态 + 当日额度并同步到 AppSession；失败保留本地值
   static Future<bool> refresh() async {
     try {
-      final r = await _dio.get<dynamic>('/me', queryParameters: {'deviceId': uid});
+      final r = await _dio.get<dynamic>('/me',
+          queryParameters: {'deviceId': uid},
+          options: Options(headers: AuthService.instance.authHeaders));
       final data = r.data;
       if (data is Map) {
         final m = Map<String, dynamic>.from(data);
@@ -56,6 +59,7 @@ class QuotaService {
       final r = await _dio.post<dynamic>(
         '/quota/consume',
         queryParameters: {'deviceId': uid, 'level': _level, 'type': type},
+        options: Options(headers: AuthService.instance.authHeaders),
       );
       final data = r.data;
       if (data is Map) {

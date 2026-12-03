@@ -7,6 +7,7 @@ library;
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../models/favorite_entry.dart';
+import 'sync_service.dart';
 
 class FavoriteService {
   FavoriteService._();
@@ -72,11 +73,13 @@ class FavoriteService {
 
   Future<void> _persist(FavoriteEntry entry) async {
     await _box?.put(_key(entry.type, entry.id), entry.toMap());
+    SyncService.schedulePush();
   }
 
   Future<void> _remove(String type, String id) async {
     _cache.remove(_key(type, id));
     await _box?.delete(_key(type, id));
+    SyncService.schedulePush();
   }
 
   /// 切换收藏态，返回切换后是否已收藏。
@@ -155,6 +158,22 @@ class FavoriteService {
     }
     return false;
   }
+
+  /// 云端收藏并入本地：同键保留本地，云端独有补入（#237）。
+  Future<void> mergeFromCloud(Map<String, dynamic> cloud) async {
+    cloud.forEach((k, raw) {
+      if (_cache.containsKey(k)) return;
+      if (raw is Map) {
+        final e = FavoriteEntry.fromMap(raw);
+        _cache[k] = e;
+        _box?.put(k, e.toMap());
+      }
+    });
+  }
+
+  /// 本地全量收藏 map（上报云端用）。
+  Map<String, dynamic> snapshotMap() =>
+      _cache.map((k, e) => MapEntry(k, e.toMap()));
 
   /// 学习库全部条目（收藏或已背熟），按收录时间倒序。
   List<FavoriteEntry> entries({String? type}) {

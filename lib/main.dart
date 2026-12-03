@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 
 import 'core/app_theme.dart';
 import 'pages/main_scaffold.dart';
+import 'services/auth_service.dart';
 import 'services/favorite_service.dart';
 import 'services/profile_service.dart';
+import 'services/sync_service.dart';
 import 'services/tts_service.dart';
 
 Future<void> main() async {
@@ -13,6 +15,11 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await FavoriteService.instance.init();
   await ProfileService.instance.init();
+  await AuthService.instance.init();
+  if (AuthService.instance.isLoggedIn) {
+    // 会话恢复：后台拉取云端合并，不阻塞首屏
+    SyncService.pull();
+  }
   await TtsService.instance.initPreference();
   runApp(const AISpeechMasterApp());
 }

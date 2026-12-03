@@ -12,7 +12,7 @@ import '../core/app_config.dart';
 import '../models/evaluation_result.dart';
 import '../models/evaluation_task.dart';
 import 'material_service.dart';
-import 'profile_service.dart';
+import 'auth_service.dart';
 
 /// 评测后端地址（统一在 AppConfig 里改）
 const String kEvalBaseUrl = AppConfig.evalBaseUrl;
@@ -51,8 +51,8 @@ class EvaluationService {
       final resp = await _dio.post(
         '/eval/submit',
         data: bytes, // 原始 wav 二进制
-        queryParameters: {'text': ref, 'deviceId': ProfileService.instance.deviceId, 'level': isMember ? 'member' : 'free', 'mode': mode},
-        options: Options(headers: {'Content-Type': 'application/octet-stream'}),
+        queryParameters: {'text': ref, 'deviceId': AuthService.instance.uid, 'level': isMember ? 'member' : 'free', 'mode': mode},
+        options: Options(headers: {...AuthService.instance.authHeaders, 'Content-Type': 'application/octet-stream'}),
       );
       final id = resp.data['taskId'] as String;
       _pollCount[id] = 0;
@@ -150,7 +150,8 @@ class EvaluationService {
       {bool isMember = false}) async {
     if (taskId.startsWith('task_')) return _mockAudioResult(taskId);
     final resp = await _dio.get('/eval/result/$taskId',
-        queryParameters: {'deviceId': ProfileService.instance.deviceId, 'level': isMember ? 'member' : 'free'});
+        queryParameters: {'deviceId': AuthService.instance.uid, 'level': isMember ? 'member' : 'free'},
+        options: Options(headers: AuthService.instance.authHeaders));
     final r = (resp.data['result'] as Map?)?.cast<String, dynamic>() ?? const {};
     final member = (r['member'] as Map?)?.cast<String, dynamic>();
     final sug = (r['suggestions'] as List?)?.map((e) => e.toString()).toList() ?? const <String>[];
@@ -217,13 +218,13 @@ class EvaluationService {
       '/eval/transcribe',
       data: bytes,
       queryParameters: {
-        'deviceId': ProfileService.instance.deviceId,
+        'deviceId': AuthService.instance.uid,
         'level': isMember ? 'member' : 'free',
         'mode': hasRef ? 'scripted' : 'free',
         if (hasRef) 'text': ref,
       },
       options: Options(
-        headers: {'Content-Type': 'application/octet-stream'},
+        headers: {...AuthService.instance.authHeaders, 'Content-Type': 'application/octet-stream'},
         // 会员临场要串行 IAT 听写 + D 层两路星火采样，最坏耗时较长；放宽到 60s 避免前端先超时断开
         receiveTimeout: const Duration(seconds: 60),
       ),

@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/deep_report.dart';
+import 'sync_service.dart';
 
 class DeepReportStore {
   DeepReportStore._();
@@ -55,6 +56,24 @@ class DeepReportStore {
 
   static int get count => _cache.length;
 
+  static String _key(DeepReport r) => r.id.isNotEmpty
+      ? r.id
+      : '${r.sceneId}|${r.createdAt.toIso8601String()}';
+
+  /// 云端报告并入本地：同键保留本地，云端独有补入（#237）。
+  static Future<void> mergeFromCloud(List<DeepReport> cloud) async {
+    await load();
+    final localKeys = _cache.map(_key).toSet();
+    for (final c in cloud) {
+      if (!localKeys.contains(_key(c))) _cache.add(c);
+    }
+    await _persist();
+  }
+
+  /// 本地全量 JSON（上报云端用）。
+  static List<Map<String, dynamic>> snapshotJson() =>
+      _cache.map((e) => e.toJson()).toList();
+
   static Future<void> add(DeepReport report) async {
     await load();
     _cache.add(report);
@@ -64,6 +83,7 @@ class DeepReportStore {
     }
     await _persist();
     await _pruneMedia();
+    SyncService.schedulePush();
   }
 
   /// 媒体文件（mp4/wav）只留最近 _maxMediaKeep 条；超出的旧媒体删除，文字快照保留。

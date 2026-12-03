@@ -15,6 +15,10 @@ class GrowthRecord {
   /// 记录落库时的评分口径版本；老数据缺省按 v1，不回刷历史分数。
   final String scoreVersion;
 
+  /// 当场 AudioEvaluationResult 完整 JSON 快照；有值时训练记录可回看完整五维报告。
+  /// 老记录无此字段为 null，只展示分数卡片。
+  final Map<String, dynamic>? snapshot;
+
   const GrowthRecord({
     required this.materialId,
     required this.materialTitle,
@@ -22,6 +26,7 @@ class GrowthRecord {
     required this.createdAt,
     this.durationSec = 0,
     this.scoreVersion = kScoreVersionV1,
+    this.snapshot,
   });
 
   Map<String, dynamic> toJson() => {
@@ -31,6 +36,7 @@ class GrowthRecord {
         'createdAt': createdAt.toIso8601String(),
         'durationSec': durationSec,
         'scoreVersion': scoreVersion,
+        if (snapshot != null) 'snapshot': snapshot,
       };
 
   static GrowthRecord fromJson(Map<String, dynamic> j) => GrowthRecord(
@@ -42,5 +48,6 @@ class GrowthRecord {
         scoreVersion: ((j['scoreVersion'] as String?)?.isNotEmpty == true)
             ? j['scoreVersion'] as String
             : kScoreVersionV1,
+        snapshot: (j['snapshot'] as Map?)?.cast<String, dynamic>(),
       );
 }
