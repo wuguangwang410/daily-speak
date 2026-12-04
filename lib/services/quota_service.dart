@@ -88,6 +88,8 @@ class QuotaService {
     required String scene,
     required String topic,
     required String mode,
+    String speakerRole = '',
+    String audience = '',
   }) async {
     try {
       final r = await _dio.post<dynamic>(
@@ -96,6 +98,8 @@ class QuotaService {
           'scene': scene,
           'topic': topic,
           'mode': mode,
+          if (speakerRole.isNotEmpty) 'speaker_role': speakerRole,
+          if (audience.isNotEmpty) 'audience': audience,
         },
         options: Options(
           connectTimeout: const Duration(seconds: 8),

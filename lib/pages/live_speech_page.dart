@@ -29,6 +29,11 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
   String _aiOriginal = '';
   bool _loading = false;
   String? _tip;
+  String _role = ''; // 发言者身份/与主角关系
+  String _audience = ''; // 主要听众
+
+  static const List<String> _roleOptions = ['不指定', '新人本人', '新人父母/家长', '伴郎/伴娘', '证婚人/主婚人', '同事/下属', '学生/晚辈', '同学/朋友'];
+  static const List<String> _audienceOptions = ['不指定', '亲友', '长辈', '老师/同学', '同事', '客户', '面试官'];
 
   @override
   void initState() {
@@ -153,8 +158,35 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
               border: InputBorder.none,
             ),
           ),
+          const SizedBox(height: 12),
+          _roleDropdown('身份', _role, _roleOptions, (v) => _role = (v == null || v == '不指定') ? '' : v),
+          const SizedBox(height: 8),
+          _roleDropdown('听众', _audience, _audienceOptions, (v) => _audience = (v == null || v == '不指定') ? '' : v),
         ],
       ),
+    );
+  }
+
+  Widget _roleDropdown(String label, String value, List<String> options, ValueChanged<String?> onChanged) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 48,
+          child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        ),
+        Expanded(
+          child: DropdownButton<String>(
+            value: value.isEmpty ? '不指定' : value,
+            isExpanded: true,
+            underline: const SizedBox(),
+            style: const TextStyle(fontSize: 12.5, color: AppColors.textPrimary),
+            items: [
+              for (final o in options) DropdownMenuItem(value: o, child: Text(o)),
+            ],
+            onChanged: onChanged,
+          ),
+        ),
+      ],
     );
   }
 
@@ -315,6 +347,8 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
       scene: widget.sceneName,
       topic: _topicCtrl.text.trim(),
       mode: 'outline',
+      speakerRole: _role,
+      audience: _audience,
     );
     setState(() {
       _loading = false;
@@ -339,6 +373,8 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
       scene: widget.sceneName,
       topic: _topicCtrl.text.trim(),
       mode: 'ai',
+      speakerRole: _role,
+      audience: _audience,
     );
     setState(() {
       _loading = false;
