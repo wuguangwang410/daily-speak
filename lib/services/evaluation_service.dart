@@ -297,7 +297,7 @@ class EvaluationService {
       suggestions: const [
         '开头「最好的开场」一句语速稍快，建议放慢至 140 字/分钟',
         '第二句结尾停顿偏长（0.8s），可用 0.3s 短停顿保持节奏',
-        '「让人记住你这个人」重音可更明显，提升感染力',
+        '「让人记住你这个人」重音可更明显，提升声学感染力',
       ],
       standards: const [
         StandardItem(item: 'misread', label: '错读', unit: '声韵×0.7+声调×0.3 ≥82', target: 82, current: 88, met: true, delta: 6),
@@ -324,7 +324,8 @@ class EvaluationService {
     );
   }
 
-  /// 提交视频评测任务（本机后端 + 本地 MediaPipe 离线分析，视频不出机）
+  /// ⚠️ 旧后端 Python 链路（/body/submit），当前无页面调用：视频训练页走端侧本地
+  /// `PoseAnalyzer` 抽帧分析、原片不出机。本方法保留仅作历史参考，勿新接入；后续可删除。
   static Future<EvaluationTask> submitVideo({
     required String sceneId,
     required String filePath,
@@ -347,7 +348,7 @@ class EvaluationService {
     );
   }
 
-  /// 拉取视频评测结果（体态三项：眼神/表情/手势）
+  /// 拉取视频评测结果（旧 /body 链路配套，已无页面调用；体态三项改由端侧本地分析回填）。
   static Future<VideoEvaluationResult> fetchVideoResult(String taskId) async {
     final resp = await _dio.get('/body/result/$taskId');
     final r = (resp.data['result'] as Map?)?.cast<String, dynamic>() ?? {};

@@ -96,4 +96,30 @@ class PoseThresholds {
   static const double gestureMaxPerMin = 8.0;
   /// 手势运动能量达标线（相对肩宽归一化）
   static const double gestureEnergyMin = 0.15;
+
+  // =============== 视频拒答条件（beta，待标定） ===============
+  /// 视频最短有效时长（秒）：与后端音频 minEvalSec 对齐；不足该时长提示录满重录。
+  static const double videoMinSec = 30.0;
+  /// 多人入镜帧占比上限：超过该比例判「多人入镜」，提示单人出镜重录。
+  static const double multiFaceRatioMax = 0.2;
+
+  // =============== CV 质量分（beta，待语料回归） ===============
+  /// 五要素权重：可见率 0.30 / 光照 0.20 / 清晰度 0.20 / 角度 0.20 / 稳定 0.10
+  static const double wCvVisibility = 0.30;
+  static const double wCvLight = 0.20;
+  static const double wCvClarity = 0.20;
+  static const double wCvAngle = 0.20;
+  static const double wCvStable = 0.10;
+
+  /// 光照/清晰度暂无直出信号，beta 先按中性 60 占位；待补亮度/模糊检测因子后替换。
+  static const double cvLightFallback = 60.0;
+  static const double cvClarityFallback = 60.0;
+
+  /// 置信档阈值（与后端 postureConfidence 对齐）：≥80 high / ≥60 medium / ≥40 low / 其余 na
+  static const double cvHighMin = 80.0;
+  static const double cvMediumMin = 60.0;
+  static const double cvLowMin = 40.0;
+
+  /// 端侧 CV 模型/规则版本号（口径追溯用；规则调整时升版）
+  static const String cvModelVersion = 'pose-cv-v1-20261204';
 }

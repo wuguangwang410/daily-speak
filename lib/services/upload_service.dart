@@ -20,7 +20,7 @@ class UploadService {
     return data['key'] as String;
   }
 
-  /// 上传视频文件，返回后端保存的 key
+  /// ⚠️ 旧链路残留，当前无调用方：视频在端侧本地分析、不上传服务器。保留仅作历史参考，勿新接入。
   static Future<String> uploadVideo(String path) async {
     final formData = FormData.fromMap({
       'file': await MultipartFile.fromFile(path, filename: 'record.mp4'),

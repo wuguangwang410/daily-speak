@@ -58,6 +58,8 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
   CameraController? _controller;
   bool _cameraReady = false;
   _CameraState _cameraState = _CameraState.idle;
+  /// 当前使用的镜头方向，默认前置；可在前后摄之间切换。
+  CameraLensDirection _lens = CameraLensDirection.front;
 
   bool _recording = false;
   bool _paused = false;
@@ -124,25 +126,12 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
     // 2) 权限通过后再枚举摄像头并初始化（原有流程、分辨率、录制准备保持不变）
     try {
       final cams = await availableCameras();
-      final front = cams.isNotEmpty
-          ? (cams.any((c) => c.lensDirection == CameraLensDirection.front)
-              ? cams.firstWhere((c) => c.lensDirection == CameraLensDirection.front)
-              : cams.first)
-          : null;
-      if (front == null) {
+      final desc = _pickCamera(cams, _lens);
+      if (desc == null) {
         setState(() => _cameraState = _CameraState.noHardware);
         return;
       }
-      final controller = CameraController(
-        front,
-        ResolutionPreset.medium, // 720p：降低上传体积（大并发带宽优化）
-        // V3.1：麦克风让给独立录音（RecorderService → 16k 单声道 wav 供讯飞评测）。
-        // 摄像头若同时采集音轨会独占 mic，导致音频评测拿不到声音。
-        enableAudio: false,
-        imageFormatGroup: ImageFormatGroup.jpeg,
-      );
-      await controller.initialize();
-      await controller.prepareForVideoRecording();
+      final controller = await _openController(desc);
       if (!mounted) return;
       setState(() {
         _controller = controller;
@@ -151,6 +140,58 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
       });
     } catch (_) {
       if (mounted) setState(() => _cameraState = _CameraState.noHardware);
+    }
+  }
+
+  /// 按目标方向选摄像头；该方向无可用摄像头时回退任意后置/前置，再退 null。
+  CameraDescription? _pickCamera(
+      List<CameraDescription> cams, CameraLensDirection dir) {
+    if (cams.isEmpty) return null;
+    final hit = cams.where((c) => c.lensDirection == dir).toList();
+    if (hit.isNotEmpty) return hit.first;
+    return cams.first;
+  }
+
+  /// 打开并初始化摄像头控制器（中等分辨率、不采集音轨，麦克风让给独立录音）。
+  Future<CameraController> _openController(CameraDescription desc) async {
+    final controller = CameraController(
+      desc,
+      ResolutionPreset.medium, // 720p：降低上传体积（大并发带宽优化）
+      // V3.1：麦克风让给独立录音（RecorderService → 16k 单声道 wav 供讯飞评测）。
+      // 摄像头若同时采集音轨会独占 mic，导致音频评测拿不到声音。
+      enableAudio: false,
+      imageFormatGroup: ImageFormatGroup.jpeg,
+    );
+    await controller.initialize();
+    await controller.prepareForVideoRecording();
+    return controller;
+  }
+
+  /// 前后摄切换：录制/分析/倒计时/暂停中禁止；切换失败保留原镜头。
+  Future<void> _switchCamera() async {
+    if (_recording || _counting || _analyzing || _paused) {
+      _toast('录制或分析进行中，不能切换摄像头');
+      return;
+    }
+    final target = _lens == CameraLensDirection.front
+        ? CameraLensDirection.back
+        : CameraLensDirection.front;
+    try {
+      final cams = await availableCameras();
+      if (!cams.any((c) => c.lensDirection == target)) {
+        _toast('未检测到该方向摄像头');
+        return;
+      }
+      await _controller?.dispose();
+      if (!mounted) return;
+      setState(() {
+        _controller = null;
+        _cameraReady = false;
+        _lens = target;
+      });
+      await _initCamera();
+    } catch (_) {
+      if (mounted) _toast('切换摄像头失败，请重试');
     }
   }
 
@@ -400,25 +441,32 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
   AudioEvaluationResult _applyPostureItems(AudioEvaluationResult audio, PoseMetrics pose,
       List<String> postureTips,
       {ExpressionResultV2? exprV2}) {
-    ScoreItem20 mk(int no, String name, double? v, {String? note}) => ScoreItem20(
-          no: no,
-          dim: '体态',
-          name: name,
-          score: v,
-          source: v == null ? 'none' : 'cv',
-          note: note,
-        );
+    final cv = pose.toPostureCv();
+    double? slotScore(String k) => (cv[k] is Map) ? (cv[k]['score'] as num?)?.toDouble() : null;
+    String? slotConf(String k) => (cv[k] is Map) ? cv[k]['confidence']?.toString() : null;
+    ScoreItem20 mk(int no, String name, String slotKey, {String? note}) {
+      final v = slotScore(slotKey);
+      return ScoreItem20(
+        no: no,
+        dim: '体态',
+        name: name,
+        score: v,
+        source: v == null ? 'none' : 'cv',
+        note: note,
+        confidence: v == null ? null : slotConf(slotKey),
+      );
+    }
     final eyeNote = pose.lookRatio == null
         ? null
         : '看镜头 ${(pose.lookRatio! * 100).round()}%（达标线 70%）';
     final list = audio.items20.map((it) {
       switch (it.no) {
         case 16:
-          return mk(16, '眼神与镜头感', pose.eyeContactScore, note: eyeNote);
+          return mk(16, '眼神与镜头感', 'eye', note: eyeNote);
         case 17:
-          return mk(17, '表情管理', pose.expressionScore, note: _exprNote(pose));
+          return mk(17, '表情管理', 'expression', note: _exprNote(pose));
         case 18:
-          return mk(18, '手势开放度', pose.gestureScore, note: '事件级手势频次（阈值待标定）');
+          return mk(18, '手势开放度', 'gesture', note: '事件级手势频次（阈值待标定）');
         default:
           return it;
       }
@@ -719,8 +767,11 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
   }
 
   List<String> _buildSuggestions(PoseMetrics pose) {
-    if (pose.isInsufficient) return [pose.note ?? '取景不合格，请全身入镜重录'];
-    final list = pose.metrics.where((m) => m.advice != null).map((m) => m.advice!).toList();
+    if (pose.isInsufficient) {
+      return [pose.note ?? '取景不合格，请全身入镜重录', ...pose.rejectReasons];
+    }
+    final list = <String>[...pose.rejectReasons];
+    list.addAll(pose.metrics.where((m) => m.advice != null).map((m) => m.advice!));
     // 视觉三信号丢分建议（V2：缺检项为 null，不产生建议，避免「未检测到」被当丢分）
     final eye = pose.eyeContactScore;
     if (eye != null && eye < 88) {
@@ -866,7 +917,7 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
           break;
         case _CameraState.idle:
         case _CameraState.ready:
-          content = _placeholderBox('正在打开前置摄像头…');
+          content = _placeholderBox('正在打开${_lens == CameraLensDirection.front ? '前置' : '后置'}摄像头…');
           break;
       }
     }
@@ -891,6 +942,25 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
             top: 12,
             right: 12,
             child: _RecBadge(),
+          ),
+        if (_controller != null && _cameraReady)
+          Positioned(
+            top: 12,
+            left: 12,
+            child: GestureDetector(
+              onTap: _switchCamera,
+              child: Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.cameraswitch_outlined,
+                    color: Colors.white, size: 20),
+              ),
+            ),
           ),
       ],
     );
@@ -1009,7 +1079,7 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
                 ? (_recT < AppConfig.minEvalSec
                     ? '录制中 ${_formatDur(_recT)} · 还差 ${AppConfig.minEvalSec - _recT} 秒达门槛'
                     : '录制中 ${_formatDur(_recT)} · 已达时长门槛')
-                : (_counting ? '倒计时准备' : '点击开始（前置摄像头）'),
+                : (_counting ? '倒计时准备' : '点击开始（${_lens == CameraLensDirection.front ? '前置' : '后置'}摄像头）'),
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
       ],
@@ -1113,7 +1183,7 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
           const Text('端侧体态分析',
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: AppColors.primaryDeep)),
           const SizedBox(height: 6),
-          const Text('视频仅在本机分析，不上传；分析完成即删除原视频与临时帧',
+          const Text('视频仅在本机分析，不上传服务器；临时帧分析完即删，录制视频仅存本机供回看，超上限自动清理',
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
           const SizedBox(height: 4),
           const Text('抽帧→ML Kit→躯干/肩线/头姿/晃动 4 项指标 → 肢体语言评分',

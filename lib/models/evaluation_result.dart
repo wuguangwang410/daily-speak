@@ -14,8 +14,8 @@ class AudioEvaluationResult {
   final double toneScore; // 语调得分（音高变化×0.5 + 停连协同×0.5）
   final double pauseScore; // 停顿控制得分 0-100
   final double misreadScore; // 错读控制得分（声韵×0.7 + 声调×0.3）
-  final double expressionScore; // 感染力得分（免费规则 / 会员星火证据链）
-  final double overallScore; // 五维综合得分 0-100（错读22/停顿20/语速20/语调18/感染力20）
+  final double expressionScore; // 声学感染力得分（免费规则 / 会员星火证据链）
+  final double overallScore; // 五维综合得分 0-100（错读22/停顿20/语速20/语调18/声学感染力20）
   final List<String> suggestions; // 改进建议（音频侧）
   final List<String> postureSuggestions; // 改进建议（端侧体态/表情侧，随快照回显）
   final V2Diagnostics? diagnostics; // 三层 11 项诊断（评分模型V2）
@@ -27,7 +27,9 @@ class AudioEvaluationResult {
   final List<StandardItem> standards; // 达标线（每诊断项 当前值→目标→差距）
   final List<MisreadHint> misreadHints; // 逐字错读定位（具体哪个字、声韵/声调偏误）
   final List<String> pauseHints; // 停顿问题定位（次数过多/停顿过长/静音占比）
-  final Map<String, dynamic> exprParts; // 感染力细分（免费规则：rhet 修辞密度/object 对象感/closing 收束）
+  final Map<String, dynamic> exprParts; // 声学感染力细分（免费规则：rhet 修辞密度/object 对象感/closing 收束）
+  final String scoreBasis; // 'spark' 会员星火证据链 / 'rule' 规则近似；不同源分数不可跨等级直接对比
+  final String? comparability; // 口径标注：same-level-only 仅同口径成绩可对比
   // 表情 v2 完整结果（随快照回显；null = 本次无 v2 结果或走 v1 口径）。#190
   final ExpressionResultV2? expressionV2;
 
@@ -57,6 +59,8 @@ class AudioEvaluationResult {
     this.misreadHints = const [],
     this.pauseHints = const [],
     this.exprParts = const {},
+    this.scoreBasis = 'rule',
+    this.comparability,
     this.expressionV2,
     this.poseDetail,
   });
@@ -107,6 +111,8 @@ class AudioEvaluationResult {
       pauseHints:
           (json['pauseHints'] as List?)?.map((e) => e.toString()).toList() ?? const [],
       exprParts: (json['exprParts'] as Map?)?.cast<String, dynamic>() ?? const {},
+      scoreBasis: json['scoreBasis']?.toString() ?? 'rule',
+      comparability: json['comparability']?.toString(),
       expressionV2: json['expressionV2'] is Map
           ? ExpressionResultV2.fromJson(
               Map<String, dynamic>.from(json['expressionV2'] as Map))
@@ -157,6 +163,8 @@ class AudioEvaluationResult {
         'misreadHints': misreadHints.map((e) => e.toJson()).toList(),
         'pauseHints': pauseHints,
         'exprParts': exprParts,
+        'scoreBasis': scoreBasis,
+        'comparability': comparability,
         if (expressionV2 != null) 'expressionV2': expressionV2!.toJson(),
         if (poseDetail != null) 'poseDetail': poseDetail!.toJson(),
       };
@@ -186,6 +194,8 @@ class AudioEvaluationResult {
         misreadHints: misreadHints,
         pauseHints: pauseHints,
         exprParts: exprParts,
+        scoreBasis: scoreBasis,
+        comparability: comparability,
         expressionV2: expressionV2 ?? this.expressionV2,
         poseDetail: poseDetail,
       );
@@ -289,6 +299,7 @@ class ScoreItem20 {
   final double? score; // null = N/A 不评分（skip/none）
   final String source; // ise | rule | semantic | none | pending | skip
   final String? note; // 子项说明 / 达标线对照（可空，端侧 CV 项回填 v2 口径）
+  final String? confidence; // 端侧 CV 置信档：high/medium/low/na（仅 cv 项）
   const ScoreItem20({
     required this.no,
     this.dim = '',
@@ -296,6 +307,7 @@ class ScoreItem20 {
     this.score,
     this.source = 'rule',
     this.note,
+    this.confidence,
   });
   factory ScoreItem20.fromJson(Map<String, dynamic> j) => ScoreItem20(
         no: (j['no'] as num?)?.toInt() ?? 0,
@@ -304,6 +316,7 @@ class ScoreItem20 {
         score: (j['score'] as num?)?.toDouble(),
         source: j['source']?.toString() ?? 'rule',
         note: j['note']?.toString(),
+        confidence: j['confidence']?.toString(),
       );
 
   Map<String, dynamic> toJson() {
@@ -315,6 +328,7 @@ class ScoreItem20 {
       'source': source,
     };
     if (note != null) m['note'] = note;
+    if (confidence != null) m['confidence'] = confidence;
     return m;
   }
   bool get isNa => source == 'skip' || source == 'none' || score == null;

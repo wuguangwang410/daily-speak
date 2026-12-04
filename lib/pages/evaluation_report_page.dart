@@ -1,5 +1,5 @@
 /// AI 评测报告页（sc-result）：对齐排程第7天音频评测
-/// 展示：综合分 + 评级 → 音频五维得分条（语速/停顿/错读/语调/感染力）
+/// 展示：综合分 + 评级 → 音频五维得分条（语速/停顿/错读/语调/声学感染力）
 ///      → 转文字 → 改进建议 → 再来一篇
 /// 六维雷达完整诊断（内容/逻辑/语言/声音/体态/互动）在「成长/诊断」模块（第10天）。
 library;
@@ -173,6 +173,13 @@ class EvaluationReportPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 UiTag(text: _grade, fg: Colors.white, bg: _gradeColor, fontSize: 10),
+                if (!_isDemo) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _basisLabel,
+                    style: const TextStyle(fontSize: 9, color: AppColors.textSecondary),
+                  ),
+                ],
                 if (AppSession.isMember) ...[
                   const SizedBox(height: 6),
                   Text(
@@ -217,6 +224,12 @@ class EvaluationReportPage extends StatelessWidget {
         'topic' => '命题训练', 'free' => '自由训练', _ => '跟读训练',
       };
 
+  String get _basisLabel {
+    final basis = result.scoreBasis == 'spark' ? '星火证据链评分' : '规则近似评分';
+    final cmp = result.comparability == 'same-level-only' ? ' · 不同口径成绩不宜直接对比' : '';
+    return '评分依据：$basis$cmp';
+  }
+
   Widget _buildDims() {
     final rate = result.speechRate;
     final speedS = speedScoreOf(rate);
@@ -225,7 +238,7 @@ class EvaluationReportPage extends StatelessWidget {
       ('停顿控制', result.pauseScore, null),
       ('错读控制', result.misreadScore, null),
       ('语调', result.toneScore, '音高×0.5+停连×0.5'),
-      ('感染力', result.expressionScore, null),
+      ('声学感染力', result.expressionScore, null),
     ];
     return UiCard(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -240,10 +253,10 @@ class EvaluationReportPage extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             _isReadAloudOnly
-                ? '声音五维：错读 / 停顿 / 语速 / 语调 / 感染力'
+                ? '声音五维：错读 / 停顿 / 语速 / 语调 / 声学感染力'
                 : (AppSession.isMember
                     ? '会员：声音五维明细（六维见上方罗盘）'
-                    : '免费：声音五维（错读/停顿/语速/语调/感染力）'),
+                    : '免费：声音五维（错读/停顿/语速/语调/声学感染力）'),
             style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
@@ -767,7 +780,7 @@ class EvaluationReportPage extends StatelessWidget {
             ('节奏控制力', d.rhythm, _advice(d.rhythm, 70, '节奏偏平/偏碎，练有快有慢的变速', '节奏张弛有度'), const []),
             ('停连协同', d.prosody, _advice(d.prosody, 70, '转折/因果前停顿不足，练停连协同', '转折/因果前有协同停顿'), const []),
           ]),
-          _diagLayer('③ 表达效果层（感染力拆开）· [规则/AI]', const Color(0xFF3A6EA5), [
+          _diagLayer('③ 表达效果层（声学感染力拆开）· [规则/AI]', const Color(0xFF3A6EA5), [
             ('情感唤醒度', d.arousal, _advice(d.arousal, 70, '能量偏平，关键段增加情感起伏', '能量有起伏，关键段有抬升'), const []),
             // 跟读(照文本读)下修辞/结构为文本侧、无产出，不评分；命题/自由才评
             if (result.trainingMode != 'follow') ...[
@@ -784,7 +797,7 @@ class EvaluationReportPage extends StatelessWidget {
 
   String _advice(double v, double th, String bad, String good) => v >= th ? good : bad;
 
-  // 感染力细分（免费规则 §2.4，按训练模式分流）：三层明细下方独立成块，逐项定位丢分
+  // 声学感染力细分（免费规则 §2.4，按训练模式分流）：三层明细下方独立成块，逐项定位丢分
   Widget _exprPartsBlock() {
     final p = result.exprParts;
     if (p.isEmpty) return const SizedBox.shrink();
@@ -800,7 +813,7 @@ class EvaluationReportPage extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('感染力细分（免费规则）· ${result.expressionScore.round()}',
+        Text('声学感染力细分（免费规则）· ${result.expressionScore.round()}',
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         const SizedBox(height: 7),
         for (final (label, v, hint) in entries)
@@ -822,7 +835,7 @@ class EvaluationReportPage extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(ok ? hint : '$hint（当前不足，拖累感染力）',
+            child: Text(ok ? hint : '$hint（当前不足，拖累声学感染力）',
                 style: TextStyle(fontSize: 10, height: 1.4, color: ok ? AppColors.textSecondary : const Color(0xFFD35400))),
           ),
         ]),

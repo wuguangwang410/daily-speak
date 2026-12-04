@@ -763,7 +763,7 @@ class _RecPageState extends State<RecPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Text(
-        member ? '会员：六维二十项分析（可计分项实算，待接入项标注）' : '免费：声音五维（错读/停顿/语速/语调/感染力）',
+        member ? '会员：六维二十项分析（可计分项实算，待接入项标注）' : '免费：声音五维（错读/停顿/语速/语调/声学感染力）',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
       ),

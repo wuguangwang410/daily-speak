@@ -64,6 +64,18 @@ class PoseMetrics {
   final double? handVisibleRatio;   // 手部关键点可见率（<0.6 → 手势 N/A）
   final double? faceVisibleRatio;   // 人脸可见率（<0.5 → 眼神/表情 N/A）
 
+  // ---- CV 质量契约（对齐后端 postureCv；beta 初值待语料回归）----
+  /// CV 质量分 0–100：可见率/光照/清晰度/角度/稳定五要素合成；null = 未合成。
+  final double? cvQuality;
+  /// 整体置信档：high(≥80) / medium(60–80) / low(40–60) / na(<40 或缺失)。
+  final String? cvConfidence;
+  /// 端侧 CV 模型/规则版本号，随快照回显便于口径追溯。
+  final String? modelVersion;
+
+  /// 拒答/重录原因清单（时长不足、多人入镜、可见率不足、偏航、抖动等）；空 = 无拒答。
+  /// 与分项 N/A 区分：N/A 是该项缺检不出分，拒答是整段需重录。
+  final List<String> rejectReasons;
+
   // ---- 表情 v2 扩展 ----
   /// v2 表情完整结果（版本标注/参数快照/三子项/事件/统计）。
   /// 为 null 表示本次表情走 v1 口径（开关关闭、初始化失败回退或 v2 判据失效前的兜底）。
@@ -92,6 +104,10 @@ class PoseMetrics {
     this.bodySpecialtyScore,
     this.handVisibleRatio,
     this.faceVisibleRatio,
+    this.cvQuality,
+    this.cvConfidence,
+    this.modelVersion,
+    this.rejectReasons = const [],
     this.expressionV2,
   });
 
@@ -113,8 +129,31 @@ class PoseMetrics {
         'lookRatio': lookRatio,
         'expressionScore': expressionScore,
         'gestureScore': gestureScore,
+        'cvQuality': cvQuality,
+        'cvConfidence': cvConfidence,
+        'modelVersion': modelVersion,
+        'rejectReasons': rejectReasons,
         'metrics': metrics.map((e) => e.toJson()).toList(),
       };
+
+  /// 导出后端 `postureCv` 契约：{ eye/expression/gesture:{score,confidence}, cvQuality, modelVersion }。
+  /// 分项无信号时 score 为 null（后端不按 0 计）；整体置信档随 cvQuality 派生。
+  /// 代理口径（beta，待模型/语料补全）：
+  /// - 眼神：头部朝向（转头/俯仰角）代理，非眼球真实注视方向；缺 face mesh 视线估计。
+  /// - 手势：事件频次 + 运动能量 + 手部可见率代理；缺手掌开放/封闭判定与语义同步。
+  /// - 光照/清晰度：质量分内为中性占位因子，待补亮度/模糊检测。
+  Map<String, dynamic> toPostureCv() {
+    Map<String, dynamic>? slot(double? score) => score == null
+        ? null
+        : {'score': score.round(), 'confidence': cvConfidence ?? 'na'};
+    return {
+      'eye': slot(eyeContactScore),
+      'expression': slot(expressionScore),
+      'gesture': slot(gestureScore),
+      'cvQuality': cvQuality,
+      'modelVersion': modelVersion,
+    };
+  }
 
   static PoseMetrics fromJson(Map<String, dynamic> j) {
     final qName = (j['quality'] ?? 'ok') as String;
@@ -136,6 +175,10 @@ class PoseMetrics {
       expressionScore: (j['expressionScore'] as num?)?.toDouble(),
       gestureScore: (j['gestureScore'] as num?)?.toDouble(),
       bodySpecialtyScore: (j['bodySpecialtyScore'] as num?)?.toDouble(),
+      cvQuality: (j['cvQuality'] as num?)?.toDouble(),
+      cvConfidence: j['cvConfidence'] as String?,
+      modelVersion: j['modelVersion'] as String?,
+      rejectReasons: (j['rejectReasons'] as List?)?.map((e) => e.toString()).toList() ?? const [],
     );
   }
 }

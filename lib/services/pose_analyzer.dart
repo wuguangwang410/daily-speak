@@ -59,7 +59,7 @@ class PoseAnalyzer {
     final samples = <({double tilt, double slope, double headOff, double hipX})>[];
     var valid = 0;
     // 人脸信号
-    var nFace = 0, nLook = 0;
+    var nFace = 0, nLook = 0, nMultiFace = 0;
     final exprLabels = <ExpressionLabel>[];
     // 手势轨迹（帧索引 + 腕坐标 + 当帧肩宽，用于事件检测与可见率）
     final wristTrack = <({int i, double x, double y, double sw})>[];
@@ -86,6 +86,7 @@ class PoseAnalyzer {
         final faces = await faceDetector.processImage(input);
         if (faces.isNotEmpty) {
           nFace++;
+          if (faces.length > 1) nMultiFace++;
           final f = faces.first;
           if (_looksAtCamera(f)) nLook++;
           exprLabels.add(classifyExpression(f));
@@ -140,12 +141,37 @@ class PoseAnalyzer {
       categories = exprV2.categories;
     }
 
+    // ---- CV 质量分（beta 契约，待语料回归）----
+    final cv = _composeCvQuality(
+      faceVisible: visual.faceVisibleRatio,
+      handVisible: visual.handVisibleRatio,
+      validFrame: ratio,
+      lookRatio: visual.lookRatio,
+      sway: body?.$4,
+    );
+    // 质量档 na（<40）：三项整体 N/A，不按 0 计入；low/medium/high 保留分项弱归因
+    final cvEye = cv.confidence == 'na' ? null : visual.eyeScore;
+    final cvExpr = cv.confidence == 'na' ? null : exprScore;
+    final cvGesture = cv.confidence == 'na' ? null : visual.gestureScore;
+
+    // ---- 拒答/重录原因清单（时长、多人、可见率、偏航、抖动）----
+    final durSec = framePaths.length / _fps;
+    final reject = _buildRejectReasons(
+      durSec: durSec,
+      totalFrames: framePaths.length,
+      nMultiFace: nMultiFace,
+      faceVisible: visual.faceVisibleRatio,
+      handVisible: visual.handVisibleRatio,
+      lookRatio: visual.lookRatio,
+      sway: body?.$4,
+    );
+
     // ---- 体态专项分（五项加权，情绪感染力不进此分；缺项按可用项归一化）----
     final specialty = _composeSpecialty(
-      eye: visual.eyeScore,
-      expr: exprScore,
+      eye: cvEye,
+      expr: cvExpr,
       body: body?.$5,
-      gesture: visual.gestureScore,
+      gesture: cvGesture,
     );
 
     if (body == null) {
@@ -153,19 +179,23 @@ class PoseAnalyzer {
         quality: PoseQuality.insufficient,
         validFrameRatio: ratio,
         note: '取景不合格：有效帧仅 ${(ratio * 100).round()}%（髋/踝不可见或未全身入镜），请退后至全身入镜重录',
-        eyeContactScore: visual.eyeScore,
+        eyeContactScore: cvEye,
         lookRatio: visual.lookRatio,
-        expressionScore: exprScore,
+        expressionScore: cvExpr,
         richness: richness,
         neutralRatio: neutralRatio,
         categories: categories,
-        gestureScore: visual.gestureScore,
+        gestureScore: cvGesture,
         gesturePerMin: visual.perMin,
         gestureEnergy: visual.energy,
         faceConfidence: visual.faceConfidence,
         bodySpecialtyScore: specialty,
         handVisibleRatio: visual.handVisibleRatio,
         faceVisibleRatio: visual.faceVisibleRatio,
+        cvQuality: cv.quality,
+        cvConfidence: cv.confidence,
+        modelVersion: PoseThresholds.cvModelVersion,
+        rejectReasons: reject,
         expressionV2: exprV2.result,
       );
     }
@@ -178,19 +208,23 @@ class PoseAnalyzer {
       bodyLanguageScore: body.$5,
       metrics: body.$6,
       validFrameRatio: ratio,
-      eyeContactScore: visual.eyeScore,
+      eyeContactScore: cvEye,
       lookRatio: visual.lookRatio,
-      expressionScore: exprScore,
+      expressionScore: cvExpr,
       richness: richness,
       neutralRatio: neutralRatio,
       categories: categories,
-      gestureScore: visual.gestureScore,
+      gestureScore: cvGesture,
       gesturePerMin: visual.perMin,
       gestureEnergy: visual.energy,
       faceConfidence: visual.faceConfidence,
       bodySpecialtyScore: specialty,
       handVisibleRatio: visual.handVisibleRatio,
       faceVisibleRatio: visual.faceVisibleRatio,
+      cvQuality: cv.quality,
+      cvConfidence: cv.confidence,
+      modelVersion: PoseThresholds.cvModelVersion,
+      rejectReasons: reject,
       expressionV2: exprV2.result,
     );
   }
@@ -595,5 +629,69 @@ class PoseAnalyzer {
     }
     if (wsum <= 0) return null;
     return (sum / wsum).roundToDouble();
+  }
+
+  /// CV 质量分合成（beta）：可见率/光照/清晰度/角度/稳定五要素加权。
+  /// 光照、清晰度暂无直出信号，按中性 60 占位；角度用看镜头占比代理，稳定用晃动幅度代理。
+  /// 置信档与后端 postureConfidence 对齐：≥80 high / ≥60 medium / ≥40 low / 其余 na。
+  ({double? quality, String confidence}) _composeCvQuality({
+    required double faceVisible,
+    required double handVisible,
+    required double validFrame,
+    required double lookRatio,
+    double? sway,
+  }) {
+    final visibility = (faceVisible * 0.5 + handVisible * 0.3 + validFrame * 0.2) * 100;
+    final angle = faceVisible > 0 ? lookRatio * 100 : 50.0;
+    final stability = sway != null
+        ? _segment(sway, PoseThresholds.swayExcellent, PoseThresholds.swayPass)
+        : validFrame * 100;
+    final q = visibility * PoseThresholds.wCvVisibility +
+        PoseThresholds.cvLightFallback * PoseThresholds.wCvLight +
+        PoseThresholds.cvClarityFallback * PoseThresholds.wCvClarity +
+        angle * PoseThresholds.wCvAngle +
+        stability * PoseThresholds.wCvStable;
+    final qc = q >= PoseThresholds.cvHighMin
+        ? 'high'
+        : q >= PoseThresholds.cvMediumMin
+            ? 'medium'
+            : q >= PoseThresholds.cvLowMin
+                ? 'low'
+                : 'na';
+    return (quality: q.roundToDouble(), confidence: qc);
+  }
+
+  /// 汇总拒答/重录原因：时长不足、多人入镜、可见率不足、视线偏航、身体抖动。
+  /// 仅产出原因清单，不改变出分与缺检归一逻辑；过暗/模糊暂无直出信号，留待补亮度/模糊因子。
+  List<String> _buildRejectReasons({
+    required double durSec,
+    required int totalFrames,
+    required int nMultiFace,
+    required double faceVisible,
+    required double handVisible,
+    required double lookRatio,
+    double? sway,
+  }) {
+    final reasons = <String>[];
+    if (durSec < PoseThresholds.videoMinSec) {
+      reasons.add('时长不足 ${PoseThresholds.videoMinSec.round()} 秒，请录满后重录');
+    }
+    if (totalFrames > 0 &&
+        nMultiFace / totalFrames > PoseThresholds.multiFaceRatioMax) {
+      reasons.add('检测到多人入镜，请单人出镜重录');
+    }
+    if (faceVisible < PoseThresholds.faceVisibleRatioMin) {
+      reasons.add('面部可见率不足，请正对镜头、保证面部完整入镜');
+    }
+    if (handVisible < PoseThresholds.handVisibleRatioMin) {
+      reasons.add('手部可见率不足，请让双手进入画面');
+    }
+    if (faceVisible >= PoseThresholds.faceVisibleRatioMin && lookRatio < 0.5) {
+      reasons.add('视线偏离镜头较多，请减少看向镜头外');
+    }
+    if (sway != null && sway > PoseThresholds.swayPass) {
+      reasons.add('身体晃动明显，请站稳、减少重心偏移');
+    }
+    return reasons;
   }
 }
