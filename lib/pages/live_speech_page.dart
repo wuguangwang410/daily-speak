@@ -32,8 +32,30 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
   String _role = ''; // 发言者身份/与主角关系
   String _audience = ''; // 主要听众
 
-  static const List<String> _roleOptions = ['不指定', '新人本人', '新人父母/家长', '伴郎/伴娘', '证婚人/主婚人', '同事/下属', '学生/晚辈', '同学/朋友'];
-  static const List<String> _audienceOptions = ['不指定', '亲友', '长辈', '老师/同学', '同事', '客户', '面试官'];
+  // 按场景匹配的发言者身份 / 主要听众；键为 sceneId，general 为兜底
+  static const Map<String, List<String>> _roleByScene = {
+    's_wedding': ['不指定', '新人本人', '新人父母/家长', '伴郎/伴娘', '证婚人/主婚人', '亲友代表'],
+    's_friend': ['不指定', '本人', '东道主/主人', '老朋友', '同学', '同事'],
+    's_promo': ['不指定', '竞聘者本人', '部门骨干', '项目负责人'],
+    's_sales': ['不指定', '主讲人/销售本人', '产品经理', '团队负责人'],
+    's_interview': ['不指定', '求职者/候选人本人'],
+    's_meeting': ['不指定', '汇报人本人', '部门主管', '员工/下属'],
+    'general': ['不指定', '本人', '同事', '同学/朋友'],
+  };
+  static const Map<String, List<String>> _audienceByScene = {
+    's_wedding': ['不指定', '双方亲友', '长辈', '来宾', '同学/朋友', '同事'],
+    's_friend': ['不指定', '朋友', '同学', '同事', '亲友'],
+    's_promo': ['不指定', '领导/评委', '同事', '下属'],
+    's_sales': ['不指定', '客户/投资人', '合作方', '同事'],
+    's_interview': ['不指定', '面试官', 'HR', '评委'],
+    's_meeting': ['不指定', '领导/上级', '同事', '下属'],
+    'general': ['不指定', '同事', '朋友', '领导/评委'],
+  };
+
+  List<String> get _roleOptions =>
+      _roleByScene[widget.sceneId] ?? _roleByScene['general']!;
+  List<String> get _audienceOptions =>
+      _audienceByScene[widget.sceneId] ?? _audienceByScene['general']!;
 
   @override
   void initState() {
@@ -176,7 +198,7 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
         ),
         Expanded(
           child: DropdownButton<String>(
-            value: value.isEmpty ? '不指定' : value,
+            value: (value.isEmpty || !options.contains(value)) ? '不指定' : value,
             isExpanded: true,
             underline: const SizedBox(),
             style: const TextStyle(fontSize: 12.5, color: AppColors.textPrimary),
