@@ -5,7 +5,9 @@ library;
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../models/user_entitlement.dart';
 import '../widgets/app_ui.dart';
+import 'live_speech_page.dart';
 
 class AiToolsPage extends StatelessWidget {
   const AiToolsPage({super.key});
@@ -123,22 +125,58 @@ class _PracticeTool extends StatefulWidget {
 }
 
 class _PracticeToolState extends State<_PracticeTool> {
-  final List<String> _scenes = ['朋友聚会', '竞聘演讲', '销售路演', '婚礼致辞', '面试对答', '晨会汇报'];
-  String _sel = '竞聘演讲';
-  String? _prompt;
+  static const List<({String id, String name})> _scenes = [
+    (id: 's_friend', name: '朋友聚会'),
+    (id: 's_promo', name: '竞聘演讲'),
+    (id: 's_sales', name: '销售路演'),
+    (id: 's_wedding', name: '婚礼致辞'),
+    (id: 's_interview', name: '面试对答'),
+    (id: 's_meeting', name: '晨会汇报'),
+  ];
+  ({String id, String name}) _sel = _scenes[1]; // 默认竞聘演讲
 
-  void _start() {
-    final prompts = {
-      '竞聘演讲': '请用 60 秒介绍你的核心竞争力，让评委记住你。',
-      '朋友聚会': '在一场久别重逢的聚会上，用一句话暖场并引出话题。',
-      '销售路演': '面对客户，用 3 句话讲清产品的最大卖点。',
-      '婚礼致辞': '作为好友，送上一段有温度的新婚祝词。',
-      '面试对答': '回答面试官：你凭什么胜任这个岗位？',
-      '晨会汇报': '用 1 分钟向团队汇报今日重点。',
-    };
-    setState(() {
-      _prompt = '【$_sel模拟题】${prompts[_sel]}';
-    });
+  void _start(BuildContext context) {
+    if (!AppSession.isMember) {
+      _showMemberGate(context);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LiveSpeechPage(sceneId: _sel.id, sceneName: _sel.name),
+      ),
+    );
+  }
+
+  void _showMemberGate(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const UiSectionTitle(title: '临场模拟为会员专属', padding: EdgeInsets.zero),
+            const SizedBox(height: 10),
+            const Text(
+              '自主组织语言完成场景表达，系统按六维二十项出深度诊断报告。\n开通会员后每日 12 次额度，凌晨 0 点重置。',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.7),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              '免费可用的仍是：精读领悟（不限）+ 跟读评测（每日 3 次）',
+              style: TextStyle(fontSize: 10.5, color: AppColors.textHint),
+            ),
+            const SizedBox(height: 14),
+            UiPrimaryButton(text: '我知道了', onTap: () => Navigator.of(ctx).pop()),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -155,8 +193,8 @@ class _PracticeToolState extends State<_PracticeTool> {
           children: [
             for (final s in _scenes)
               UiFilterChip(
-                label: s,
-                selected: _sel == s,
+                label: s.name,
+                selected: _sel.id == s.id,
                 onTap: () => setState(() => _sel = s),
               ),
           ],
@@ -170,20 +208,9 @@ class _PracticeToolState extends State<_PracticeTool> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             elevation: 0,
           ),
-          onPressed: _start,
+          onPressed: () => _start(context),
           child: const Text('开始模拟', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
-        if (_prompt != null) ...[
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: AppColors.heroGradient),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(_prompt!, style: const TextStyle(fontSize: 13, height: 1.7, color: Colors.white)),
-          ),
-        ],
       ],
     );
   }
