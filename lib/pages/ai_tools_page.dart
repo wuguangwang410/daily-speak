@@ -184,7 +184,7 @@ class _PracticeToolState extends State<_PracticeTool> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('AI 出题 → 你作答 → 打分点评',
+        const Text('场景命题 → 自主创作 → 录音作答 → 六维点评',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         const SizedBox(height: 10),
         Wrap(
