@@ -23,6 +23,9 @@ class FavoriteService {
   /// 内存缓存：init 时从 Hive 载入，之后写操作同步更新，页面同步读取。
   final Map<String, FavoriteEntry> _cache = {};
 
+  /// 待上报云端删除的键；push 成功后清空，失败保留待下次补传。
+  final Set<String> _pendingRemoved = {};
+
   bool get _ready => _box != null;
 
   /// App 启动时调用一次；重复调用安全。
@@ -77,10 +80,18 @@ class FavoriteService {
   }
 
   Future<void> _remove(String type, String id) async {
-    _cache.remove(_key(type, id));
-    await _box?.delete(_key(type, id));
+    final key = _key(type, id);
+    _cache.remove(key);
+    _pendingRemoved.add(key);
+    await _box?.delete(key);
     SyncService.schedulePush();
   }
+
+  /// 待上报云端删除的键（push 成功后由 [clearRemoved] 清空）。
+  List<String> get pendingRemoved => _pendingRemoved.toList();
+
+  /// 清空已成功上报的删除标记。
+  void clearRemoved() => _pendingRemoved.clear();
 
   /// 切换收藏态，返回切换后是否已收藏。
   /// 取消收藏时：若已背熟则保留条目（仅清收藏标记），未背则彻底移出。
@@ -104,6 +115,7 @@ class FavoriteService {
         savedAt: existing?.savedAt ?? DateTime.now(),
         memorizedAt: existing?.memorizedAt,
       );
+      _pendingRemoved.remove(_key(type, id));
       _cache[_key(type, id)] = entry;
       await _persist(entry);
       return true;
@@ -142,6 +154,7 @@ class FavoriteService {
         savedAt: existing?.savedAt ?? DateTime.now(),
         memorizedAt: DateTime.now(),
       );
+      _pendingRemoved.remove(_key(type, id));
       _cache[_key(type, id)] = entry;
       await _persist(entry);
       return true;

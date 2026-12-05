@@ -6,6 +6,7 @@ import 'pages/main_scaffold.dart';
 import 'services/auth_service.dart';
 import 'services/favorite_service.dart';
 import 'services/profile_service.dart';
+import 'services/quota_service.dart';
 import 'services/sync_service.dart';
 import 'services/tts_service.dart';
 
@@ -20,6 +21,8 @@ Future<void> main() async {
     // 会话恢复：后台拉取云端合并，不阻塞首屏
     SyncService.pull();
   }
+  // 后台拉取权威会员态与当日额度（游客按设备标识），不阻塞首屏；失败保留本地兜底值
+  QuotaService.refresh();
   await TtsService.instance.initPreference();
   runApp(const AISpeechMasterApp());
 }

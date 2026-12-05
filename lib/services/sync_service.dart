@@ -72,11 +72,12 @@ class SyncService {
       'reports': {'reports': DeepReportStore.snapshotJson()},
       'favorites': {
         'fav': FavoriteService.instance.snapshotMap(),
-        'removed': <String>[],
+        'removed': FavoriteService.instance.pendingRemoved,
       },
     };
     try {
       await _dio.post('/sync/push', data: body, options: _auth);
+      FavoriteService.instance.clearRemoved();
       return true;
     } catch (_) {
       return false;

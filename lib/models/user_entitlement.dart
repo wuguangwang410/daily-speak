@@ -160,4 +160,14 @@ class AppSession {
     }
     quotaFromServer = true;
   }
+
+  /// 退出登录 / 会话失效时：回落免费态并清当日用量，避免上一会话会员态残留到下一个账号。
+  static void resetToFree() {
+    current = Entitlement.free;
+    memberExpireAt = null;
+    deepDiagUsedToday = 0;
+    followReadUsedToday = 0;
+    quotaFromServer = false;
+    _quotaDay = _todayKey();
+  }
 }

@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 import '../models/user_entitlement.dart';
 import '../services/auth_service.dart';
+import '../services/profile_service.dart';
+import '../services/quota_service.dart';
 import '../services/sync_service.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_ui.dart';
@@ -145,6 +147,8 @@ class _ProfilePageState extends State<ProfilePage> {
       MaterialPageRoute(builder: (_) => const AuthPage(loginMode: true)),
     );
     if (ok == true) {
+      // 先拉取账号权威会员态与额度，再把本地记录补传到账号（游客归并）
+      await QuotaService.refresh();
       await SyncService.onLogin();
       if (mounted) setState(() {});
     }
@@ -170,6 +174,9 @@ class _ProfilePageState extends State<ProfilePage> {
     );
     if (ok == true) {
       await AuthService.instance.logout();
+      // 清掉上一会话的本地会员态与当日额度，避免残留到游客 / 下一账号
+      await ProfileService.instance.applyServerProfile(level: 'free', expireAt: null);
+      AppSession.resetToFree();
       if (mounted) setState(() {});
     }
   }
