@@ -208,8 +208,9 @@ class UiIconTile extends StatelessWidget {
 class UiMetricCell extends StatelessWidget {
   final String value;
   final String label;
+  final String? sub;
 
-  const UiMetricCell({super.key, required this.value, required this.label});
+  const UiMetricCell({super.key, required this.value, required this.label, this.sub});
 
   @override
   Widget build(BuildContext context) {
@@ -237,6 +238,14 @@ class UiMetricCell extends StatelessWidget {
               label,
               style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
+            if (sub != null && sub!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Text(
+                  sub!,
+                  style: const TextStyle(fontSize: 10, color: AppColors.textHint),
+                ),
+              ),
           ],
         ),
       ),

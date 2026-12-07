@@ -42,6 +42,12 @@ class MaterialService {
     return _quotes.where((q) => q.scene == scene).toList();
   }
 
+  /// 按表达框架 id 筛选范本（结构专项打通 #276）。
+  static List<Quote> quotesByStructure(String structureId) {
+    if (structureId.isEmpty) return quotes;
+    return _quotes.where((q) => q.structure == structureId).toList();
+  }
+
   /// 拉取已发布素材；成功覆盖缓存，失败保留本地静态兜底。
   /// 本次会话成功加载后不再重复请求；断网首次进入用兜底数据。
   static Future<void> refresh() async {

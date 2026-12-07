@@ -19,6 +19,19 @@ class GrowthRecord {
   /// 老记录无此字段为 null，只展示分数卡片。
   final Map<String, dynamic>? snapshot;
 
+  /// 是否达到合格线（有效训练）。未达合格线的刷次数不计入有效训练统计。
+  /// 老记录缺省 false，不回刷历史判定。
+  final bool qualified;
+
+  /// 绑定的表达框架 id（s1–s11）；空串=不绑框架。
+  final String structure;
+
+  /// 场景轴（职场/日常社交/公开演讲等），便于按场景统计与关卡编排。
+  final String scene;
+
+  /// 训练模式：read 跟读 / topic 命题 / free 自由 / video 视频临场。
+  final String mode;
+
   const GrowthRecord({
     required this.materialId,
     required this.materialTitle,
@@ -27,6 +40,10 @@ class GrowthRecord {
     this.durationSec = 0,
     this.scoreVersion = kScoreVersionV1,
     this.snapshot,
+    this.qualified = false,
+    this.structure = '',
+    this.scene = '',
+    this.mode = 'read',
   });
 
   Map<String, dynamic> toJson() => {
@@ -37,6 +54,10 @@ class GrowthRecord {
         'durationSec': durationSec,
         'scoreVersion': scoreVersion,
         if (snapshot != null) 'snapshot': snapshot,
+        'qualified': qualified,
+        'structure': structure,
+        'scene': scene,
+        'mode': mode,
       };
 
   static GrowthRecord fromJson(Map<String, dynamic> j) => GrowthRecord(
@@ -49,5 +70,11 @@ class GrowthRecord {
             ? j['scoreVersion'] as String
             : kScoreVersionV1,
         snapshot: (j['snapshot'] as Map?)?.cast<String, dynamic>(),
+        qualified: j['qualified'] == true,
+        structure: (j['structure'] ?? '') as String,
+        scene: (j['scene'] ?? '') as String,
+        mode: ((j['mode'] as String?)?.isNotEmpty == true)
+            ? j['mode'] as String
+            : 'read',
       );
 }

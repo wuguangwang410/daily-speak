@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_config.dart';
 import '../models/evaluation_result.dart';
 import '../models/evaluation_task.dart';
 import '../models/growth_record.dart';
@@ -378,6 +379,10 @@ class _RecPageState extends State<RecPage> {
             durationSec: _recT,
             scoreVersion: kScoreVersionV2,
             snapshot: result.toJson(),
+            qualified: result.overallScore >= AppConfig.qualifiedScore,
+            structure: q.structure,
+            scene: q.scene,
+            mode: 'read',
           ));
         } catch (_) {}
         // 不自动跳报告页：会抢走页面，让人来不及试听录音

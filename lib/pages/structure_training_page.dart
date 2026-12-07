@@ -1,12 +1,14 @@
 /// 结构专项（二级入口）：按表达框架逐条练清楚一条表达。
-/// 一期展示框架库（公式 + 要点 + 难度），训练动作仍从跟读/临场进入；
-/// 框架与素材绑定、掌握度统计随二期勋章体系一起评估。
+/// 二期打通（#276）：框架卡片可点直达绑定该框架的范本列表；
+/// 掌握度按本地训练记录聚合（已练次数 / 达标次数），框架不单独计分。
 library;
 
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../services/growth_record_store.dart';
 import '../widgets/app_ui.dart';
+import 'frame_quote_page.dart';
 
 /// 单个表达框架
 class StructureFrame {
@@ -40,8 +42,47 @@ const List<StructureFrame> kStructureFrames = [
   StructureFrame(id: 's10', label: '故事结构', formula: '情境 → 冲突 → 转折 → 启示', keyPoint: '讲清一段经历，最后落到启示。', level: '高阶'),
 ];
 
-class StructureTrainingPage extends StatelessWidget {
+class StructureTrainingPage extends StatefulWidget {
   const StructureTrainingPage({super.key});
+
+  @override
+  State<StructureTrainingPage> createState() => _StructureTrainingPageState();
+}
+
+class _StructureTrainingPageState extends State<StructureTrainingPage> {
+  final Map<String, int> _practiced = {};
+  final Map<String, int> _qualified = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProgress();
+  }
+
+  Future<void> _loadProgress() async {
+    await GrowthRecordStore.load();
+    final practiced = <String, int>{};
+    final qualified = <String, int>{};
+    for (final r in GrowthRecordStore.all) {
+      if (r.structure.isEmpty) {
+        continue;
+      }
+      practiced[r.structure] = (practiced[r.structure] ?? 0) + 1;
+      if (r.qualified) {
+        qualified[r.structure] = (qualified[r.structure] ?? 0) + 1;
+      }
+    }
+    if (mounted) setState(() {
+      _practiced.addAll(practiced);
+      _qualified.addAll(qualified);
+    });
+  }
+
+  void _openFrame(StructureFrame f) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => FrameQuotePage(structureId: f.id, structureLabel: f.label),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +116,14 @@ class StructureTrainingPage extends StatelessWidget {
   }
 
   Widget _frameCard(BuildContext context, StructureFrame f) {
+    final done = _practiced[f.id] ?? 0;
+    final ok = _qualified[f.id] ?? 0;
+    final progressText = done == 0
+        ? '还没练过'
+        : '已练 $done 次 · 达标 $ok 次';
     return UiCard(
+      tappable: true,
+      onTap: () => _openFrame(f),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -101,6 +149,14 @@ class StructureTrainingPage extends StatelessWidget {
           Text(
             f.keyPoint,
             style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.5),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            progressText,
+            style: TextStyle(
+              fontSize: 10,
+              color: done == 0 ? AppColors.textHint : AppColors.textSecondary,
+            ),
           ),
         ],
       ),

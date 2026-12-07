@@ -40,6 +40,10 @@ class AppConfig {
   /// 最短有效时长门槛（秒）：与后端 REJECT_MIN_SEC 对齐；不足该时长的命题/自由段落不参与评分。
   static const int minEvalSec = 30;
 
+  /// 有效训练合格线（综合百分制）：达到该分才计为「有效训练」，刷次数不计。
+  /// 暂定 60 分，待校准样本回归后按现有六维口径标定权威阈值。
+  static const double qualifiedScore = 60.0;
+
   /// 本地数据库(Hive)的盒名
   static const String hiveBoxMaterials = 'materials'; // 素材缓存
   static const String hiveBoxRecords = 'training_records'; // 训练记录缓存

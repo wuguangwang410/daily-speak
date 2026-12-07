@@ -4,11 +4,12 @@
 /// 视觉：统一使用 widgets/app_ui.dart 组件层。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Badge;
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../core/app_colors.dart';
 import '../models/growth_record.dart';
+import '../models/leveling.dart';
 import '../services/deep_report_store.dart';
 import '../services/growth_record_store.dart';
 import '../widgets/app_ui.dart';
@@ -130,6 +131,41 @@ class _GrowthPageState extends State<GrowthPage> {
     return streak;
   }
 
+  /// 有效训练数：达到合格线的记录（刷次数不计）。
+  int get _qualifiedCount => _records.where((r) => r.qualified).length;
+
+  /// 本周新增记录数（本周一 00:00 起）。
+  int get _weekCount {
+    final now = DateTime.now();
+    final monday = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: now.weekday - 1));
+    return _records.where((r) => !r.createdAt.isBefore(monday)).length;
+  }
+
+  /// 历史最长连续打卡天数（按自然日扫最长连续段）。
+  int get _bestStreak {
+    final days = _records
+        .map((r) => DateTime(r.createdAt.year, r.createdAt.month, r.createdAt.day))
+        .toSet()
+        .toList()
+      ..sort();
+    if (days.isEmpty) return 0;
+    var best = 1;
+    var run = 1;
+    for (var i = 1; i < days.length; i++) {
+      final diff = days[i].difference(days[i - 1]).inDays;
+      run = diff == 1 ? run + 1 : 1;
+      if (run > best) best = run;
+    }
+    return best;
+  }
+
+  LevelingSnapshot get _leveling => LevelingSnapshot(
+        totalCount: _records.length,
+        qualifiedCount: _qualifiedCount,
+        bestStreak: _bestStreak,
+      );
+
   /// 按日聚合的曲线数据（最近 14 天，仅含有记录的日期）
   List<({String label, double score})> get _curvePoints {
     final now = DateTime.now();
@@ -197,6 +233,8 @@ class _GrowthPageState extends State<GrowthPage> {
       children: [
         _statsBoard(),
         const SizedBox(height: 12),
+        _tierCard(),
+        const SizedBox(height: 12),
         _avgSwitcher(),
         if (!_noticeDismissed && _records.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -206,6 +244,8 @@ class _GrowthPageState extends State<GrowthPage> {
         _curveCard(),
         const SizedBox(height: 12),
         _materialArchive(),
+        const SizedBox(height: 12),
+        _badgeCard(),
         const SizedBox(height: 12),
         _calendarCard(today.year, today.month, firstWeekday, daysInMonth, today.day),
         const SizedBox(height: 12),
@@ -239,8 +279,16 @@ class _GrowthPageState extends State<GrowthPage> {
           const SizedBox(height: 14),
           Row(
             children: [
-              UiMetricCell(value: '${_records.length}', label: '跟读次数'),
-              UiMetricCell(value: '$_videoCount', label: '视频次数'),
+              UiMetricCell(
+                value: '$_qualifiedCount',
+                label: '有效训练',
+                sub: '+$_weekCount 本周',
+              ),
+              UiMetricCell(
+                value: '$_streakDays 天',
+                label: '连续打卡',
+                sub: '最佳 $_bestStreak 天',
+              ),
               UiMetricCell(value: '${_materialBest.length}', label: '练过素材'),
             ],
           ),
@@ -373,6 +421,180 @@ class _GrowthPageState extends State<GrowthPage> {
       final box = await Hive.openBox<dynamic>(_settingsBox);
       await box.put(_keyGrowthNoticeDismissed, true);
     } catch (_) {}
+  }
+
+  // ============ 段位 ============
+  Widget _tierCard() {
+    final snap = _leveling;
+    final cur = tierIndexOf(snap);
+    final gap = qualifiedToNextTier(snap);
+    final tier = kTiers[cur];
+    final nextLabel = cur < kTiers.length - 1 ? kTiers[cur + 1].label : '';
+    return UiCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const UiSectionTitle(title: '成长段位', padding: EdgeInsets.zero),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'L${cur + 1} ${tier.label}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryDeep,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            gap > 0
+                ? '距 L${cur + 2}「$nextLabel」还差 $gap 次有效训练'
+                : '已达最高段位，继续保持',
+            style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: List.generate(kTiers.length, (i) => _tierNode(i, cur, i == kTiers.length - 1)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tierNode(int i, int cur, bool isLast) {
+    final reached = i <= cur;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _tierDot(i, cur, reached),
+              if (!isLast)
+                Expanded(
+                  child: Container(
+                    height: 1,
+                    color: i < cur ? AppColors.primary : AppColors.divider,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            kTiers[i].label,
+            style: TextStyle(
+              fontSize: 10,
+              color: reached ? AppColors.primaryDeep : AppColors.textHint,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tierDot(int i, int cur, bool reached) {
+    final isCur = i == cur;
+    return Container(
+      width: 22,
+      height: 22,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: reached ? AppColors.primary : AppColors.surface,
+        border: Border.all(
+          color: isCur ? AppColors.primary : AppColors.divider,
+          width: isCur ? 2 : 1,
+        ),
+      ),
+      child: Text(
+        '${i + 1}',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: reached ? Colors.white : AppColors.textHint,
+        ),
+      ),
+    );
+  }
+
+  // ============ 勋章 ============
+  Widget _badgeCard() {
+    final badges = kBadges(_leveling);
+    final unlockedCount = badges.where((b) => b.unlocked(_leveling)).length;
+    return UiCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const UiSectionTitle(title: '勋章墙', padding: EdgeInsets.zero),
+              Text(
+                '$unlockedCount/${badges.length}',
+                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 12,
+            children: badges.map<Widget>(_badgeTile).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badgeTile(Badge b) {
+    final unlocked = b.unlocked(_leveling);
+    return SizedBox(
+      width: 96,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: unlocked ? AppColors.primaryLight : AppColors.surface,
+              border: Border.all(color: AppColors.divider),
+            ),
+            child: Text(b.icon, style: const TextStyle(fontSize: 22)),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            b.name,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: unlocked ? AppColors.textPrimary : AppColors.textHint,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            unlocked ? '已解锁' : b.condition,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: const TextStyle(fontSize: 9, color: AppColors.textHint, height: 1.3),
+          ),
+        ],
+      ),
+    );
   }
 
   // ============ 曲线 ============
