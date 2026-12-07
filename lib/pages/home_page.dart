@@ -15,14 +15,17 @@ import '../services/favorite_service.dart';
 import '../services/material_service.dart';
 import '../services/profile_service.dart';
 import '../services/quota_service.dart';
+import '../services/growth_record_store.dart';
 import 'ai_tools_page.dart';
 import 'case_detail_page.dart';
 import 'cases_page.dart';
+import 'frame_quote_page.dart';
 import 'library_page.dart';
 import 'member_plans_page.dart';
 import 'poem_list_page.dart';
 import 'quote_page.dart';
 import 'rec_page.dart';
+import 'structure_training_page.dart';
 import 'training_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -37,6 +40,7 @@ class _HomePageState extends State<HomePage> {
 
   List<Quote> _homeQuotes = [];
   SpeechCase? _featureCase;
+  int _todayQualified = 0;
 
   /// 主卡金句轮播：当前页索引、自动轮播定时器
   int _carouselIndex = 0;
@@ -56,6 +60,17 @@ class _HomePageState extends State<HomePage> {
     });
     QuotaService.refresh();
     _startCarousel();
+    GrowthRecordStore.load().then((_) {
+      if (mounted) setState(() => _refreshTodayQualified());
+    });
+  }
+
+  void _refreshTodayQualified() {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day);
+    _todayQualified = GrowthRecordStore.all
+        .where((r) => r.qualified && !r.createdAt.isBefore(start))
+        .length;
   }
 
   @override
@@ -109,6 +124,8 @@ class _HomePageState extends State<HomePage> {
           padding: EdgeInsets.zero,
           children: [
             FadeSlideIn(index: anim++, child: _hero(member)),
+            FadeSlideIn(index: anim++, child: _todayLessonCard()),
+            FadeSlideIn(index: anim++, child: _todayStructureCard()),
             FadeSlideIn(index: anim++, child: _quickGrid()),
             FadeSlideIn(index: anim++, child: _poemBanner()),
             _sectionTitle('今日案例',
@@ -301,6 +318,120 @@ class _HomePageState extends State<HomePage> {
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _todayLessonCard() {
+    const goal = 3;
+    final pct = (_todayQualified / goal).clamp(0, 1).toDouble();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        border: Border.all(color: _line),
+        borderRadius: BorderRadius.circular(AppRadius.large),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('今日主课',
+                    style: TextStyle(fontSize: 11, color: AppColors.primaryDeep)),
+                const SizedBox(height: 6),
+                const Text('把一条范本练到合格',
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary)),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: pct,
+                    minHeight: 6,
+                    backgroundColor: AppColors.surface,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text('已有效 $_todayQualified / $goal 次',
+                    style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const TrainingPage()),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('去练习', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  StructureFrame get _todayFrame => kStructureFrames[
+      (DateTime.now().month * 31 + DateTime.now().day) % kStructureFrames.length];
+
+  Widget _todayStructureCard() {
+    final frame = _todayFrame;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.divider),
+        borderRadius: BorderRadius.circular(AppRadius.large),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _tag('每日练嘴 · 今日结构', AppColors.primaryDeep, AppColors.primaryLight),
+                const SizedBox(height: 8),
+                Text(
+                  frame.label,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                ),
+                const SizedBox(height: 4),
+                Text(frame.formula,
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                const SizedBox(height: 4),
+                const Text('30 秒 × 3 遍，说完对照要点',
+                    style: TextStyle(fontSize: 10.5, color: AppColors.textHint)),
+              ],
+            ),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    FrameQuotePage(structureId: frame.id, structureLabel: frame.label),
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primaryDeep,
+              side: const BorderSide(color: AppColors.divider),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('开始练', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           ),
         ],
       ),

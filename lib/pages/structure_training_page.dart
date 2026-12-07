@@ -72,10 +72,12 @@ class _StructureTrainingPageState extends State<StructureTrainingPage> {
         qualified[r.structure] = (qualified[r.structure] ?? 0) + 1;
       }
     }
-    if (mounted) setState(() {
-      _practiced.addAll(practiced);
-      _qualified.addAll(qualified);
-    });
+    if (mounted) {
+      setState(() {
+        _practiced.addAll(practiced);
+        _qualified.addAll(qualified);
+      });
+    }
   }
 
   void _openFrame(StructureFrame f) {
