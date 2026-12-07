@@ -94,6 +94,7 @@ class QuotaService {
     try {
       final r = await _dio.post<dynamic>(
         '/draft',
+        queryParameters: {'deviceId': uid},
         data: {
           'scene': scene,
           'topic': topic,
@@ -104,6 +105,7 @@ class QuotaService {
         options: Options(
           connectTimeout: const Duration(seconds: 8),
           receiveTimeout: const Duration(seconds: 30),
+          headers: AuthService.instance.authHeaders,
         ),
       );
       final data = r.data;
