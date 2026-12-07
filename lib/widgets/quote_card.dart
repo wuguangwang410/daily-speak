@@ -70,6 +70,8 @@ class _QuoteCardState extends State<QuoteCard> {
                 fg: AppColors.textSecondary,
                 bg: const Color(0xFFF1F1F4),
               ),
+              if (q.structureLabel.isNotEmpty)
+                UiTag(text: '框架·${q.structureLabel}', fg: AppColors.primaryDeep, bg: AppColors.primaryLight),
               if (widget.memorized)
                 const UiTag(text: '已背 ✓', fg: AppColors.success, bg: Color(0xFFE4F2EA)),
             ],
@@ -86,6 +88,24 @@ class _QuoteCardState extends State<QuoteCard> {
               color: AppColors.textPrimary,
             ),
           ),
+          if (q.painPoint.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              '痛点 · ${q.painPoint}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11.5, height: 1.5, color: AppColors.textSecondary),
+            ),
+          ],
+          if (q.goal.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              '目标 · ${q.goal}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11.5, height: 1.5, color: AppColors.textSecondary),
+            ),
+          ],
           if (q.why.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(

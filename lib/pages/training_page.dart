@@ -16,6 +16,7 @@ import 'cases_page.dart';
 import 'expression_demo_page.dart';
 import 'free_speech_page.dart';
 import 'live_speech_page.dart';
+import 'structure_training_page.dart';
 
 class TrainingPage extends StatefulWidget {
   const TrainingPage({super.key});
@@ -111,6 +112,8 @@ class TrainingPageState extends State<TrainingPage> {
           const UiSectionTitle(title: '更多练习方式', padding: EdgeInsets.zero),
           const SizedBox(height: 10),
           _casesEntry(context),
+          const SizedBox(height: 10),
+          _structureEntry(context),
           const SizedBox(height: 10),
           _aiEntry(context),
           const SizedBox(height: 10),
@@ -317,6 +320,32 @@ class TrainingPageState extends State<TrainingPage> {
             Icon(Icons.chevron_right, color: AppColors.primaryDeep, size: 20),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _structureEntry(BuildContext context) {
+    return UiCard(
+      tappable: true,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const StructureTrainingPage()),
+      ),
+      child: Row(
+        children: [
+          const UiIconTile(Icons.account_tree_outlined, size: 42),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('结构专项训练', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                SizedBox(height: 3),
+                Text('按框架练：总分 / 观点-理由-例子 / 故事…', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
+        ],
       ),
     );
   }
