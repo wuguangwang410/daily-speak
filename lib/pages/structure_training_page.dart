@@ -82,7 +82,13 @@ class _StructureTrainingPageState extends State<StructureTrainingPage> {
 
   void _openFrame(StructureFrame f) {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => FrameQuotePage(structureId: f.id, structureLabel: f.label),
+      builder: (_) => FrameQuotePage(
+        structureId: f.id,
+        structureLabel: f.label,
+        formula: f.formula,
+        keyPoint: f.keyPoint,
+        level: f.level,
+      ),
     ));
   }
 
