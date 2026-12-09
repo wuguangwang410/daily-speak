@@ -128,7 +128,7 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
             child: const Text('再想想', style: TextStyle(color: AppColors.textHint)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(0, 36), backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('确认开通'),
           ),
@@ -154,7 +154,7 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
         ),
         actions: [
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(0, 36), backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0),
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('好的'),
           ),

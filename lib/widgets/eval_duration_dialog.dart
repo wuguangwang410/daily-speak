@@ -30,6 +30,7 @@ Future<bool> confirmShortEval(
         ElevatedButton(
           onPressed: () => Navigator.of(ctx).pop(true),
           style: ElevatedButton.styleFrom(
+              minimumSize: const Size(0, 36),
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               elevation: 0),

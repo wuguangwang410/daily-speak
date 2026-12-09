@@ -10,6 +10,7 @@ import '../core/app_config.dart';
 import '../models/user_entitlement.dart';
 import '../services/quota_service.dart';
 import '../widgets/app_ui.dart';
+import 'auth_page.dart';
 import 'video_training_page.dart';
 
 class LiveSpeechPage extends StatefulWidget {
@@ -365,7 +366,7 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
 
   Future<void> _loadOutline() async {
     setState(() => _loading = true);
-    final o = await QuotaService.draft(
+    final res = await QuotaService.draft(
       scene: widget.sceneName,
       topic: _topicCtrl.text.trim(),
       mode: 'outline',
@@ -374,10 +375,11 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
     );
     setState(() {
       _loading = false;
-      if (o == null) {
-        _tip = '提纲加载失败：请确认后端 8090 已启动';
+      if (res.draft == null) {
+        _tip = res.error ?? '提纲加载失败，请稍后重试';
+        if (res.needLogin) _goLogin();
       } else {
-        _textCtrl.text = o;
+        _textCtrl.text = res.draft!;
       }
     });
   }
@@ -391,7 +393,7 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
       _loading = true;
       _tip = null;
     });
-    final d = await QuotaService.draft(
+    final res = await QuotaService.draft(
       scene: widget.sceneName,
       topic: _topicCtrl.text.trim(),
       mode: 'ai',
@@ -400,13 +402,25 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
     );
     setState(() {
       _loading = false;
-      if (d == null) {
-        _tip = 'AI 创作失败：请确认后端已启动、星火额度可用，再试一次';
+      if (res.draft == null) {
+        _tip = res.error ?? 'AI 创作失败，请稍后重试';
+        if (res.needLogin) _goLogin();
       } else {
-        _aiOriginal = d;
-        _textCtrl.text = d;
+        _aiOriginal = res.draft!;
+        _textCtrl.text = res.draft!;
       }
     });
+  }
+
+  /// 身份未识别 / 登录过期：跳登录页，成功后拉取权威会员态并刷新页面。
+  Future<void> _goLogin() async {
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const AuthPage(loginMode: true)),
+    );
+    if (ok == true) {
+      await QuotaService.refresh();
+      if (mounted) setState(() {});
+    }
   }
 
   Future<void> _onStart() async {
@@ -445,7 +459,7 @@ class _LiveSpeechPageState extends State<LiveSpeechPage> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(0, 36), backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0),
             child: const Text('确认录制'),
           ),
         ],

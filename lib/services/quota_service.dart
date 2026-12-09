@@ -82,9 +82,8 @@ class QuotaService {
   }
 
   /// AI 辅助创作；mode = ai（AI 初稿）/ outline（结构化提纲，不耗 AI 额度）
-  /// 注意：ai 分支走星火长文本生成，实测约 12–15s，需单独放宽接收超时，
-  /// 不能复用额度接口的 6s 短超时（否则未生成完即被掐断，返回空稿）。
-  static Future<String?> draft({
+  /// 返回：成功带 draft；失败带已分类的 error 文案；needLogin=true 表示身份未识别/已过期。
+  static Future<({String? draft, String? error, bool needLogin})> draft({
     required String scene,
     required String topic,
     required String mode,
@@ -104,13 +103,42 @@ class QuotaService {
         },
         options: Options(
           connectTimeout: const Duration(seconds: 8),
-          receiveTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 45),
           headers: AuthService.instance.authHeaders,
         ),
       );
       final data = r.data;
-      if (data is Map && data['draft'] is String) return data['draft'] as String;
-    } catch (_) {}
-    return null;
+      if (data is Map && data['draft'] is String) {
+        return (draft: data['draft'] as String, error: null, needLogin: false);
+      }
+      final msg = (data is Map && data['error'] != null)
+          ? data['error'].toString()
+          : 'AI 起草返回结果异常';
+      return (draft: null, error: msg, needLogin: false);
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      final backendErr = e.response?.data is Map
+          ? (e.response!.data as Map)['error']?.toString()
+          : null;
+      String msg;
+      bool needLogin = false;
+      if (status == 403) {
+        msg = backendErr ?? '会员身份未识别，请重新登录后再试';
+        needLogin = true;
+      } else if (status == 401) {
+        msg = '登录已过期，请重新登录';
+        needLogin = true;
+      } else if (e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.connectionTimeout) {
+        msg = '生成时间较长，请稍后重试';
+      } else if (e.type == DioExceptionType.connectionError) {
+        msg = '无法连接服务器，请检查网络后重试';
+      } else {
+        msg = backendErr ?? 'AI 起草失败，请稍后重试';
+      }
+      return (draft: null, error: msg, needLogin: needLogin);
+    } catch (_) {
+      return (draft: null, error: 'AI 起草失败，请稍后重试', needLogin: false);
+    }
   }
 }

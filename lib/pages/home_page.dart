@@ -370,6 +370,7 @@ class _HomePageState extends State<HomePage> {
               MaterialPageRoute(builder: (_) => const TrainingPage()),
             ),
             style: ElevatedButton.styleFrom(
+              minimumSize: const Size(0, 36),
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               elevation: 0,
