@@ -11,11 +11,13 @@ import '../core/app_colors.dart';
 import '../models/quote.dart';
 import '../models/speech_case.dart';
 import '../models/user_entitlement.dart';
+import '../services/auth_service.dart';
 import '../services/favorite_service.dart';
 import '../services/material_service.dart';
 import '../services/profile_service.dart';
 import '../services/quota_service.dart';
 import 'ai_tools_page.dart';
+import 'auth_page.dart';
 import 'case_detail_page.dart';
 import 'cases_page.dart';
 import 'frame_quote_page.dart';
@@ -88,7 +90,22 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _toggleMember() async {
     final next = !AppSession.isMember;
-    await ProfileService.instance.setLocalMember(next);
+    // 免费 → 会员：不本地伪造会员身份。未登录先引导注册/登录；已登录去开通套餐。
+    if (next) {
+      if (!AuthService.instance.isLoggedIn) {
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => const AuthPage(loginMode: false)),
+        );
+        if (mounted) setState(() {});
+        return;
+      }
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const MemberPlansPage()),
+      );
+      return;
+    }
+    // 会员 → 免费：仅切回免费区查看，保留本地态。
+    await ProfileService.instance.setLocalMember(false);
     if (mounted) setState(() {});
   }
 
