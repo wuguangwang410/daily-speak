@@ -1,5 +1,5 @@
 /// Dio 网络客户端封装：统一 baseUrl、超时、日志、统一异常
-/// 所有请求走 /api/v1，响应格式约定：{ code, message, data }
+/// baseUrl 与 evalBaseUrl 同走 8090 根路径；响应格式约定：{ code, message, data }
 library;
 
 import 'package:dio/dio.dart';

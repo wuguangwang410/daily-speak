@@ -18,14 +18,14 @@ class AppConfig {
   static const String _host =
       String.fromEnvironment('EVAL_HOST', defaultValue: '121.41.103.151');
 
-  /// 后端 API 基础地址（MVP 简易后端，上线前替换）
-  static const String apiBaseUrl = 'http://${_host}:8080/api/v1';
+  /// 后端 API 基础地址（与 evalBaseUrl 同走 8090 根路径；旧 8080/api/v1 前缀已废弃）
+  static const String apiBaseUrl = 'http://$_host:8090';
 
   /// 讯飞能力后端（口语评测 / 语音听写 / 语音合成），默认 8090
-  static const String evalBaseUrl = 'http://${_host}:8090';
+  static const String evalBaseUrl = 'http://$_host:8090';
 
   /// 对象存储上传地址（MVP 可先直传后端；大并发阶段替换为 OSS/对象存储预留接口）
-  static const String uploadBaseUrl = 'http://${_host}:8080/api/v1';
+  static const String uploadBaseUrl = 'http://$_host:8090';
 
   /// 异步任务轮询：首次延迟(ms)、间隔(ms)、最大轮询次数、单任务最长等待(秒)
   static const Duration pollInitialDelay = Duration(milliseconds: 800);
