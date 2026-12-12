@@ -1,6 +1,7 @@
 /// 静态金句数据：对齐高保真 Demo QUOTES（三维分类 + 双供给源）
-/// 免费仅【人生感悟】等基础 4 条；其余会员解锁。
+/// 免费仅【人生感悟】等基础条目；其余会员解锁。
 /// 来源：权威 Demo（docs/ui-demo/每日一说App演示.html）§11.4 金句三维分类。
+/// 口径：已剔除无可考出处的自编要领句；带结构标签的为框架训练口诀范本（走法提示，非名人名言）。
 library;
 
 import '../models/quote.dart';
@@ -10,37 +11,6 @@ class QuoteData {
 
   static const List<Quote> all = [
     Quote(
-      id: 'q1',
-      text: '最好的开场，是让人记住你这个人',
-      why: '不堆砌漂亮话，先让对方听清你是谁、为什么在这里',
-      scene: '公开演讲',
-      ability: '言之有物',
-      stage: '入门',
-      free: true,
-      source: QuoteSource.cms,
-      structure: 's6',
-    ),
-    Quote(
-      id: 'q2',
-      text: '三句话讲清一件事，比长篇大论更有力',
-      why: '结论先行，理由跟上一，结尾收束——复杂的事也能说明白',
-      scene: '职场',
-      ability: '重点清晰',
-      stage: '入门',
-      free: true,
-      source: QuoteSource.cms,
-      structure: 's1',
-    ),
-    Quote(
-      id: 'q3',
-      text: '把「你听明白了吗」换成「我说清楚了吗」',
-      why: '责任主体从对方转到自己，共情换位的一句话改写',
-      scene: '日常社交',
-      ability: '共情换位',
-      stage: '入门',
-      free: true,
-    ),
-    Quote(
       id: 'q4',
       text: '默默认真，懂得回应，借得四两',
       why: '从积累到表达，把肚子里的分寸炼成底气',
@@ -48,41 +18,6 @@ class QuoteData {
       ability: '言之有理',
       stage: '入门',
       free: true,
-    ),
-    Quote(
-      id: 'q5',
-      text: '话要短、情要真、人要稳',
-      why: '宴请场合九字诀：短不失礼、真不动人、稳不压场',
-      scene: '高端社交',
-      ability: '生动得体',
-      stage: '进阶',
-      structure: 's5',
-    ),
-    Quote(
-      id: 'q6',
-      text: '不抢新人风头，只送祝福温度',
-      why: '婚礼致辞的分寸感：目光给新人，故事给自己，祝福给全场',
-      scene: '家庭仪式',
-      ability: '分寸·得体',
-      stage: '进阶',
-    ),
-    Quote(
-      id: 'q7',
-      text: '成绩用数据说话，问题用方案回答',
-      why: '述职两句框架：亮点有数字，不足有行动',
-      scene: '职场',
-      ability: '言之有物',
-      stage: '进阶',
-      structure: 's2',
-    ),
-    Quote(
-      id: 'q8',
-      text: '先接住情绪，再打开话题',
-      why: '聚会开场先回应现场氛围，再引入自己的内容',
-      scene: '日常社交',
-      ability: '倾听回应',
-      stage: '进阶',
-      structure: 's7',
     ),
     Quote(
       id: 'q9',
@@ -121,6 +56,27 @@ class QuoteData {
       structure: 's7',
     ),
     // 以下为结构框架补写范本：口诀式提示，对齐框架走法
+    Quote(
+      id: 'f_s1',
+      text: '先把结论摆前面，再分两三点讲依据，最后一句话收住',
+      why: '结论先行、分点支撑、结尾不拖泥带水。',
+      scene: '职场',
+      ability: '重点清晰',
+      stage: '入门',
+      free: true,
+      source: QuoteSource.cms,
+      structure: 's1',
+    ),
+    Quote(
+      id: 'f_s2',
+      text: '先亮出观点，再讲理由，举一个具体例子作证',
+      why: '观点不空转，理由跟上，例子落地让人信服。',
+      scene: '职场',
+      ability: '言之有物',
+      stage: '进阶',
+      source: QuoteSource.cms,
+      structure: 's2',
+    ),
     Quote(
       id: 'q13',
       text: '先说卡在哪，再讲为什么，最后给怎么办',

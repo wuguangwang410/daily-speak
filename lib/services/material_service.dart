@@ -48,6 +48,12 @@ class MaterialService {
     return _quotes.where((q) => q.structure == structureId).toList();
   }
 
+  /// 线上素材优先；本地兜底范本中线上尚未收录的 id 追加补充，避免框架范本被整体覆盖后空态。
+  static List<Quote> _mergeOnlineWithFallback(List<Quote> online) {
+    final ids = online.map((q) => q.id).toSet();
+    return [...online, ...QuoteData.all.where((q) => !ids.contains(q.id))];
+  }
+
   /// 拉取已发布素材；成功覆盖缓存，失败保留本地静态兜底。
   /// 本次会话成功加载后不再重复请求；断网首次进入用兜底数据。
   static Future<void> refresh() async {
@@ -61,7 +67,10 @@ class MaterialService {
       final mList = _parseList(mResp.data);
       final cList = _parseList(cResp.data);
       final pList = _parseList(pResp.data);
-      if (qList.isNotEmpty) _quotes = qList.map(_toQuote).toList();
+      if (qList.isNotEmpty) {
+        final onlineQ = qList.map(_toQuote).toList();
+        _quotes = _mergeOnlineWithFallback(onlineQ);
+      }
       if (mList.isNotEmpty) _quotes = [..._quotes, ...mList.map(_toMaterialQuote)];
       if (cList.isNotEmpty) _cases = cList.map(_toCase).toList();
       if (pList.isNotEmpty) _poems = pList.map(_toPoem).toList();
