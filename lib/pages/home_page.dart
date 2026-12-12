@@ -443,6 +443,17 @@ class _HomePageState extends State<HomePage> {
                     color: AppColors.textSecondary,
                   ),
                 ),
+                if (q != null && q.author.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    '—— ${q.author}',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      height: 1.4,
+                      color: AppColors.textHint,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -831,6 +842,18 @@ class _HomePageState extends State<HomePage> {
                       color: AppColors.textSecondary,
                     ),
                   ),
+                  if (q.author.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      '—— ${q.author}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.textHint,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

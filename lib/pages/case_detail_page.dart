@@ -351,6 +351,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
             stage: '进阶',
             free: false,
             source: QuoteSource.cms,
+            author: caseData.author,
             audioUrl: caseData.audioUrl,
             aiAudioUrlF: caseData.aiAudioUrlF,
             aiAudioUrlM: caseData.aiAudioUrlM,
