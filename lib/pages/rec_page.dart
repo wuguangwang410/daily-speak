@@ -508,6 +508,13 @@ class _RecPageState extends State<RecPage> {
             '「${widget.quote.text}」',
             style: TextStyle(fontSize: _fontSize, height: 1.6, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
           ),
+          if (widget.quote.author.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              '—— ${widget.quote.author}',
+              style: TextStyle(fontSize: 11.5, height: 1.6, color: AppColors.textSecondary),
+            ),
+          ],
           const SizedBox(height: 8),
           Text(
             widget.quote.why,

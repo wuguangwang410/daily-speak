@@ -88,6 +88,13 @@ class _QuoteCardState extends State<QuoteCard> {
               color: AppColors.textPrimary,
             ),
           ),
+          if (q.author.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              '—— ${q.author}',
+              style: const TextStyle(fontSize: 11.5, height: 1.5, color: AppColors.textSecondary),
+            ),
+          ],
           if (q.painPoint.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(

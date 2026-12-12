@@ -21,6 +21,7 @@ class Quote {
   final String painPoint; // 痛点/尴尬场景（用户视角，可空）
   final String goal; // 达成目标（可感知可对照，可空）
   final String structure; // 结构框架 id（s1–s11，空串=不绑框架）
+  final String author; // 出处：作者·典籍/来源（金句名人名言，可空）
 
   const Quote({
     required this.id,
@@ -38,6 +39,7 @@ class Quote {
     this.painPoint = '',
     this.goal = '',
     this.structure = '',
+    this.author = '',
   });
 
   bool get isCms => source == QuoteSource.cms;

@@ -36,7 +36,7 @@ jobs:
         run: pod install
 
       - name: 编译未签名 Archive
-        run: flutter build ipa --release --no-codesign
+        run: flutter build ipa --release --no-codesign --dart-define=EVAL_HOST=121.41.103.151
 
       - name: 从 Archive 组装未签名 IPA
         run: |
