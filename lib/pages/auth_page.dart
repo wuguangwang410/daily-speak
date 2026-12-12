@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_ui.dart';
+import 'legal_page.dart';
 
 class AuthPage extends StatefulWidget {
   /// true=登录，false=注册。
@@ -24,6 +25,7 @@ class _AuthPageState extends State<AuthPage> {
   final _nickname = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _busy = false;
+  bool _agreed = false;
   String? _error;
 
   @override
@@ -36,6 +38,10 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _submit() async {
     if (_busy) return;
+    if (!_agreed) {
+      setState(() => _error = '请先阅读并同意《用户协议》和《隐私政策》');
+      return;
+    }
     if (_account.text.trim().isEmpty || _password.text.isEmpty) {
       setState(() => _error = '请输入账号和密码');
       return;
@@ -67,6 +73,53 @@ class _AuthPageState extends State<AuthPage> {
       _isLogin = !_isLogin;
       _error = null;
     });
+  }
+
+  Widget _agreementRow() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 24,
+          height: 24,
+          child: Checkbox(
+            value: _agreed,
+            onChanged: (v) => setState(() => _agreed = v ?? false),
+            activeColor: AppColors.primary,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('我已阅读并同意 ',
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+              _linkText('用户协议', 'user'),
+              const Text('和 ', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+              _linkText('隐私政策', 'privacy'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _linkText(String label, String key) {
+    return GestureDetector(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => LegalPage(docKey: key)),
+      ),
+      child: Text(
+        '《$label》',
+        style: const TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primaryDeep,
+        ),
+      ),
+    );
   }
 
   InputDecoration _dec(String hint) => InputDecoration(
@@ -147,7 +200,9 @@ class _AuthPageState extends State<AuthPage> {
                 const SizedBox(height: 14),
                 Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.error)),
               ],
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+              _agreementRow(),
+              const SizedBox(height: 16),
               UiPrimaryButton(
                 text: _busy ? '请稍候…' : (_isLogin ? '登录' : '注册'),
                 onTap: _busy ? () {} : _submit,

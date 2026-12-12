@@ -12,6 +12,7 @@ import '../core/app_config.dart';
 import '../models/user_entitlement.dart';
 import '../services/profile_service.dart';
 import '../widgets/app_ui.dart';
+import 'legal_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -169,6 +170,17 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
           ),
+          const SizedBox(height: 8),
+          UiCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Column(
+              children: [
+                _legalRow(Icons.description_outlined, '用户协议', '服务条款与使用规范', 'user'),
+                const Divider(height: 1),
+                _legalRow(Icons.privacy_tip_outlined, '隐私政策', '信息收集、使用与保护规则', 'privacy'),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -226,6 +238,35 @@ class _SettingsPageState extends State<SettingsPage> {
             fontSize: 9,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _legalRow(IconData icon, String title, String desc, String docKey) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => LegalPage(docKey: docKey)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            UiIconTile(icon, size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  const SizedBox(height: 2),
+                  Text(desc, style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
+          ],
+        ),
       ),
     );
   }
