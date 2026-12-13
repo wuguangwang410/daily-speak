@@ -76,33 +76,47 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Widget _agreementRow() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        SizedBox(
-          width: 24,
-          height: 24,
-          child: Checkbox(
-            value: _agreed,
-            onChanged: (v) => setState(() => _agreed = v ?? false),
-            activeColor: AppColors.primary,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    return InkWell(
+      onTap: () => setState(() => _agreed = !_agreed),
+      borderRadius: BorderRadius.circular(AppRadius.small),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _agreementBox(),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('我已阅读并同意 ',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                _linkText('用户协议', 'user'),
+                const Text('和 ', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                _linkText('隐私政策', 'privacy'),
+              ],
+            ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _agreementBox() {
+    return Container(
+      width: 22,
+      height: 22,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _agreed ? AppColors.primary : AppColors.surface,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: _agreed ? AppColors.primary : AppColors.textSecondary,
+          width: 1.5,
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const Text('我已阅读并同意 ',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
-              _linkText('用户协议', 'user'),
-              const Text('和 ', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
-              _linkText('隐私政策', 'privacy'),
-            ],
-          ),
-        ),
-      ],
+      ),
+      child: _agreed
+          ? const Icon(Icons.check, size: 15, color: Colors.white)
+          : null,
     );
   }
 
