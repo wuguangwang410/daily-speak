@@ -1,29 +1,35 @@
-/// 法律文书内容：《用户协议》《隐私政策》。
-/// 主体信息依据营业执照登记；协议文本依据 App 实际功能（录音评测、端侧视频体态分析、
-/// 账号、会员订单、素材库）如实编写。正式上架前建议由法务/律师复核。
+/// 法律文书数据模型：《用户协议》《隐私政策》。
+/// 内容、主体联系方式与更新时间以后台后端配置为准，App 端拉取展示；
+/// 后端不可达时回退到本文件内置的兜底文本，保证协议页不空白。
+/// 正式上架前建议由法务/律师复核。
 library;
 
-/// 协议主体（营业执照信息）
+/// 空值安全转字符串。
+String _str(Object? v) => v == null ? '' : '$v';
+
+/// 协议主体（营业执照信息 + 后台可配置的联系方式）。
 class LegalParty {
-  const LegalParty._();
+  final String company;
+  final String creditCode;
+  final String address;
+  final String phone;
+  final String email;
 
-  /// 运营主体名称
-  static const String company = '福州禾风行远科技有限公司';
+  const LegalParty({
+    required this.company,
+    required this.creditCode,
+    required this.address,
+    this.phone = '',
+    this.email = '',
+  });
 
-  /// 统一社会信用代码
-  static const String creditCode = '91350111MA8UDEL873';
-
-  /// 注册/联系地址
-  static const String address = '福建省福州市鼓楼区五一路北 42 号福建省工艺美术大楼六层';
-
-  /// 联系电话（待补充）
-  static const String phone = '';
-
-  /// 联系邮箱（待补充）
-  static const String email = '';
-
-  /// 生效日期
-  static const String effectiveDate = '2026 年 12 月 13 日';
+  factory LegalParty.fromJson(Map<String, dynamic> j) => LegalParty(
+    company: _str(j['company']),
+    creditCode: _str(j['creditCode']),
+    address: _str(j['address']),
+    phone: _str(j['phone']),
+    email: _str(j['email']),
+  );
 }
 
 /// 单个章节：标题 + 正文段落（段落逐条展示）。
@@ -32,24 +38,73 @@ class LegalSection {
   final List<String> paragraphs;
 
   const LegalSection({required this.title, required this.paragraphs});
+
+  factory LegalSection.fromJson(Map<String, dynamic> j) {
+    final raw = (j['paragraphs'] as List?) ?? [];
+    return LegalSection(
+      title: _str(j['title']),
+      paragraphs: raw.map((e) => _str(e)).toList(),
+    );
+  }
 }
 
 /// 一份协议文档。
 class LegalDoc {
+  /// `user` / `privacy`
   final String key;
   final String title;
+  final String intro;
+  final String effectiveDate;
+  final String version;
+  final String updatedAt;
+  final String updatedBy;
   final List<LegalSection> sections;
 
-  const LegalDoc({required this.key, required this.title, required this.sections});
+  const LegalDoc({
+    required this.key,
+    required this.title,
+    this.intro = '',
+    this.effectiveDate = '',
+    this.version = '',
+    this.updatedAt = '',
+    this.updatedBy = '',
+    required this.sections,
+  });
+
+  factory LegalDoc.fromJson(String key, Map<String, dynamic> j) {
+    final raw = (j['sections'] as List?) ?? [];
+    return LegalDoc(
+      key: key,
+      title: _str(j['title']),
+      intro: _str(j['intro']),
+      effectiveDate: _str(j['effectiveDate']),
+      version: _str(j['version']),
+      updatedAt: _str(j['updatedAt']),
+      updatedBy: _str(j['updatedBy']),
+      sections: raw
+          .map((e) => LegalSection.fromJson((e as Map<String, dynamic>)))
+          .toList(),
+    );
+  }
 }
 
 class LegalDocuments {
   LegalDocuments._();
 
-  /// 用户协议（服务协议）
-  static const LegalDoc userAgreement = LegalDoc(
+  /// 兜底主体（后端未返回联系方式时使用）。
+  static const LegalParty fallbackParty = LegalParty(
+    company: '福州禾风行远科技有限公司',
+    creditCode: '91350111MA8UDEL873',
+    address: '福建省福州市鼓楼区五一路北 42 号福建省工艺美术大楼六层',
+    phone: '',
+    email: '',
+  );
+
+  /// 用户协议（离线兜底）。
+  static const LegalDoc fallbackUser = LegalDoc(
     key: 'user',
     title: '用户协议',
+    effectiveDate: '2026 年 12 月 13 日',
     sections: [
       LegalSection(
         title: '一、协议的接受与变更',
@@ -130,10 +185,11 @@ class LegalDocuments {
     ],
   );
 
-  /// 隐私政策
-  static const LegalDoc privacyPolicy = LegalDoc(
+  /// 隐私政策（离线兜底）。
+  static const LegalDoc fallbackPrivacy = LegalDoc(
     key: 'privacy',
     title: '隐私政策',
+    effectiveDate: '2026 年 12 月 13 日',
     sections: [
       LegalSection(
         title: '一、引言与适用范围',
@@ -228,9 +284,8 @@ class LegalDocuments {
     ],
   );
 
-  /// 按 key 取文档，未命中返回用户协议。
-  static LegalDoc byKey(String? key) {
-    if (key == privacyPolicy.key) return privacyPolicy;
-    return userAgreement;
+  /// 按 key 返回兜底文档；未命中返回用户协议。
+  static LegalDoc fallback(String? key) {
+    return key == 'privacy' ? fallbackPrivacy : fallbackUser;
   }
 }
