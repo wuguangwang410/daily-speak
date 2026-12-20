@@ -70,7 +70,7 @@ class _TrainingRecordsPageState extends State<TrainingRecordsPage> {
     if (sec <= 0) return '';
     final m = sec ~/ 60;
     final s = sec % 60;
-    return m > 0 ? '${m}分${s}秒' : '${s}秒';
+    return m > 0 ? '$m分$s秒' : '$s秒';
   }
 
   void _open(_RecordItem item) {

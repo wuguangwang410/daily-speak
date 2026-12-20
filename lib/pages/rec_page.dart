@@ -329,7 +329,7 @@ class _RecPageState extends State<RecPage> {
     var st = EvaluationStatus.queued;
     var fails = 0;
     var n = 0;
-    print('[EVAL] poll start taskId=$taskId');
+    debugPrint('[EVAL] poll start taskId=$taskId');
     while (st != EvaluationStatus.completed && st != EvaluationStatus.failed) {
       if (n >= maxPolls) {
         if (!mounted) return;
@@ -343,7 +343,7 @@ class _RecPageState extends State<RecPage> {
         task = await EvaluationService.queryStatus(taskId);
         st = task.status;
         fails = 0;
-        print('[EVAL] poll #$n status=${task.status} progress=${task.progress}');
+        debugPrint('[EVAL] poll #$n status=${task.status} progress=${task.progress}');
       } catch (e) {
         fails++;
         if (fails >= 5) { // 连续 5 次失败（约 10s）判定网络异常
@@ -388,7 +388,7 @@ class _RecPageState extends State<RecPage> {
         // 不自动跳报告页：会抢走页面，让人来不及试听录音
         setState(() => _result = result);
       } catch (e) {
-        print('[EVAL] fetchResult 失败: $e');
+        debugPrint('[EVAL] fetchResult 失败: $e');
         if (!mounted) return;
         setState(() => _taskStatus = '结果获取失败 · 点击重试');
       }

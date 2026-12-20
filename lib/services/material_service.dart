@@ -26,7 +26,9 @@ class MaterialService {
   static List<Quote> _quotes = QuoteData.all;
   static List<SpeechCase> _cases = kSpeechCases;
   static List<Poem> _poems = PoemData.all;
-  static bool _loaded = false;
+
+  /// 进行中的拉取请求：并发进入素材页时复用同一请求，避免重复打后端。
+  static Future<void>? _inflight;
 
   /// 测试开关：widget 测试环境置 false，跳过远端请求，避免遗留超时定时器；
   /// 生产环境默认 true。
@@ -55,9 +57,20 @@ class MaterialService {
   }
 
   /// 拉取已发布素材；成功覆盖缓存，失败保留本地静态兜底。
-  /// 本次会话成功加载后不再重复请求；断网首次进入用兜底数据。
+  /// 每次进入素材页都重新拉取，保证后台新增/审核发布后前端即时可见；
+  /// 并发进入时复用同一进行中请求，不重复打后端。
   static Future<void> refresh() async {
-    if (!remoteEnabled || _loaded) return;
+    if (!remoteEnabled) return;
+    if (_inflight != null) return _inflight;
+    _inflight = _doRefresh();
+    try {
+      await _inflight;
+    } finally {
+      _inflight = null;
+    }
+  }
+
+  static Future<void> _doRefresh() async {
     try {
       final qResp = await _dio.get<dynamic>('/materials', queryParameters: {'type': 'quote'});
       final mResp = await _dio.get<dynamic>('/materials', queryParameters: {'type': 'material'});
@@ -74,7 +87,6 @@ class MaterialService {
       if (mList.isNotEmpty) _quotes = [..._quotes, ...mList.map(_toMaterialQuote)];
       if (cList.isNotEmpty) _cases = cList.map(_toCase).toList();
       if (pList.isNotEmpty) _poems = pList.map(_toPoem).toList();
-      _loaded = true;
     } catch (_) {
       // 后端不可达 → 保留静态兜底，不打断训练流程
     }

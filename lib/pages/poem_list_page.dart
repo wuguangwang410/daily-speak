@@ -33,6 +33,11 @@ class _PoemListPageState extends State<PoemListPage> {
     });
   }
 
+  Future<void> _onRefresh() async {
+    await MaterialService.refresh();
+    if (mounted) setState(() {});
+  }
+
   List<Poem> get _poems => MaterialService.poems;
 
   /// 朝代全集（去重，保留出现顺序）
@@ -89,26 +94,29 @@ class _PoemListPageState extends State<PoemListPage> {
         title: const Text('古诗词',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _dimSwitch(),
-          const SizedBox(height: 12),
-          if (_dim == 'dynasty') ..._dynastyChips(),
-          if (_dim == 'grade') ..._gradeChips(),
-          const SizedBox(height: 8),
-          if (list.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 40),
-              child: UiEmptyState(
-                icon: Icons.menu_book_outlined,
-                title: '该分类下暂无篇目',
-                desc: '换个朝代、诗人或年级看看，后续会持续补齐必背篇目',
-              ),
-            )
-          else
-            ...list.map(_poemCard),
-        ],
+      body: RefreshIndicator(
+        onRefresh: _onRefresh,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _dimSwitch(),
+            const SizedBox(height: 12),
+            if (_dim == 'dynasty') ..._dynastyChips(),
+            if (_dim == 'grade') ..._gradeChips(),
+            const SizedBox(height: 8),
+            if (list.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 40),
+                child: UiEmptyState(
+                  icon: Icons.menu_book_outlined,
+                  title: '该分类下暂无篇目',
+                  desc: '换个朝代、诗人或年级看看，后续会持续补齐必背篇目',
+                ),
+              )
+            else
+              ...list.map(_poemCard),
+          ],
+        ),
       ),
     );
   }

@@ -37,6 +37,11 @@ class _QuotePageState extends State<QuotePage> {
     });
   }
 
+  Future<void> _onRefresh() async {
+    await MaterialService.refresh();
+    if (mounted) setState(() {});
+  }
+
   void _toast(String m) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
   }
@@ -57,19 +62,27 @@ class _QuotePageState extends State<QuotePage> {
             _buildTop(),
             _buildChips(),
             Expanded(
-              child: list.isEmpty
-                  ? UiEmptyState(
-                      icon: Icons.auto_stories_outlined,
-                      title: _isMaterial ? '练嘴稿正在校对入库' : '该场景暂无金句',
-                      desc: '换个场景看看，或稍后再来',
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(0, 4, 0, 16),
-                      children: [
-                        for (var i = 0; i < list.length; i++) _buildCard(list[i], i),
-                        _quotaLine(),
-                      ],
-                    ),
+              child: RefreshIndicator(
+                onRefresh: _onRefresh,
+                child: list.isEmpty
+                    ? ListView(
+                        children: [
+                          const SizedBox(height: 60),
+                          UiEmptyState(
+                            icon: Icons.auto_stories_outlined,
+                            title: _isMaterial ? '练嘴稿正在校对入库' : '该场景暂无金句',
+                            desc: '换个场景看看，或稍后再来',
+                          ),
+                        ],
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(0, 4, 0, 16),
+                        children: [
+                          for (var i = 0; i < list.length; i++) _buildCard(list[i], i),
+                          _quotaLine(),
+                        ],
+                      ),
+              ),
             ),
           ],
         ),

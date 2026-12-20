@@ -27,9 +27,12 @@ class _MainScaffoldState extends State<MainScaffold> {
   /// 诊断页句柄：切入诊断 Tab 时重读归档刷新列表（IndexedStack 保活不重建）
   final GlobalKey<DiagnosisPageState> _diagKey = GlobalKey<DiagnosisPageState>();
 
+  /// 首页句柄：切回首页 Tab 时重新拉取后端素材
+  final GlobalKey<HomePageState> _homeKey = GlobalKey<HomePageState>();
+
   /// V3.1：页面内跳转 Tab 用（如诊断空态「去临场模拟」→ 训练 Tab）
   late final List<Widget> _pages = [
-    const HomePage(),
+    HomePage(key: _homeKey),
     TrainingPage(key: _trainingKey),
     DiagnosisPage(key: _diagKey, onGoTraining: () => _setIndex(1), onGoGrowth: () => _setIndex(3)),
     const GrowthPage(),
@@ -39,6 +42,8 @@ class _MainScaffoldState extends State<MainScaffold> {
   void _setIndex(int i) {
     if (!mounted) return;
     if (i != _index) setState(() => _index = i);
+    // 首页：切回时重新拉取后端素材，避免后台新增后停留在旧缓存
+    if (i == 0) _homeKey.currentState?.refreshMaterials();
     // 训练 Tab：拉一次后端真实额度（不在 App 启动时就发请求）
     if (i == 1) _trainingKey.currentState?.refreshQuota();
     // 诊断 Tab：重读归档刷新列表，避免新归档停留在旧缓存

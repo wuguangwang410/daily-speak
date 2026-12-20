@@ -76,7 +76,7 @@ class EvaluationReportPage extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 20),
                 children: [
-                  if (headerSlot != null) headerSlot!,
+                  ?headerSlot,
                   _buildScoreHero(),
                   if (!_isReadAloudOnly && (isReview || AppSession.isMember)) _buildSixDim20(),
                   _buildDims(),
@@ -687,7 +687,7 @@ class EvaluationReportPage extends StatelessWidget {
     final color = c == 'ok' ? AppColors.primary : AppColors.warning;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
       child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color)),
     );
   }
@@ -701,8 +701,8 @@ class EvaluationReportPage extends StatelessWidget {
     final jumps = ev['jumps'];
     final parts = <String>[
       hasOpinion ? '有明确观点' : '观点不明确',
-      if (support is num) '论据支撑 ${support}%',
-      if (jumps is num) '逻辑跳跃 ${jumps} 处',
+      if (support is num) '论据支撑 $support%',
+      if (jumps is num) '逻辑跳跃 $jumps 处',
     ];
     if (parts.length <= 1 && !hasOpinion) return const SizedBox.shrink();
     return Padding(

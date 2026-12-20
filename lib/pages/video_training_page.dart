@@ -637,7 +637,7 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
           '表达丰富度': audio?.sixDims?.lang,
           '语速节奏': audio?.sixDims?.sound,
           '肢体神态': pose.bodyLanguageScore,
-          '情绪感染力': audio?.sixDims?.interact ?? (audio != null ? audio.expressionScore : null),
+          '情绪感染力': audio?.sixDims?.interact ?? audio?.expressionScore,
         },
         items: items,
         notes: audio == null
@@ -833,7 +833,7 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
     final expr = pose.expressionScore;
     if (expr != null && expr < 88) {
       final nr = ((pose.neutralRatio ?? 1) * 100).round();
-      list.add('表情管理：面无表情 ${nr}%，建议表情随内容有起伏');
+      list.add('表情管理：面无表情 $nr%，建议表情随内容有起伏');
     }
   }
 
@@ -1068,7 +1068,7 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
                 Text(
                     _analyzeProgress >= 100
                         ? '体态分析完成 · 正在评测语音…（约 10–20 秒）'
-                        : '正在分析体态 ${_analyzeProgress}%…（本机处理，视频不上传）',
+                        : '正在分析体态 $_analyzeProgress%…（本机处理，视频不上传）',
                     style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
               ],
             ),

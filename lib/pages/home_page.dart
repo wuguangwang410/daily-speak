@@ -33,10 +33,10 @@ class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<HomePage> createState() => HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class HomePageState extends State<HomePage> {
   static const Color _line = Color(0xFFF6DCC2);
 
   List<Quote> _homeQuotes = [];
@@ -86,6 +86,12 @@ class _HomePageState extends State<HomePage> {
     final cases = MaterialService.cases;
     _featureCase = cases.isNotEmpty ? cases.first : null;
     _startCarousel();
+  }
+
+  /// 切回首页 Tab 时重新拉取后端素材并刷新金句/案例卡片。
+  Future<void> refreshMaterials() async {
+    await MaterialService.refresh();
+    if (mounted) setState(_syncFromMaterials);
   }
 
   Future<void> _toggleMember() async {

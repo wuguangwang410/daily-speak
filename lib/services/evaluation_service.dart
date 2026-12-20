@@ -7,6 +7,7 @@ library;
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../core/app_config.dart';
 import '../models/evaluation_result.dart';
@@ -129,7 +130,7 @@ class EvaluationService {
       // 区分确定性失败(404=任务在后端已不存在)与暂时性网络错误
       final code = (e is DioException) ? e.response?.statusCode : null;
       if (code == 404) {
-        print('[EVAL-SVC] status 404: $taskId 任务已不存在');
+        debugPrint('[EVAL-SVC] status 404: $taskId 任务已不存在');
         return EvaluationTask(
           taskId: taskId,
           type: taskId.startsWith('v') ? EvaluationType.video : EvaluationType.audio,

@@ -25,6 +25,11 @@ class _CasesPageState extends State<CasesPage> {
     });
   }
 
+  Future<void> _onRefresh() async {
+    await MaterialService.refresh();
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -35,21 +40,24 @@ class _CasesPageState extends State<CasesPage> {
         title: const Text('名人口才案例',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: AppColors.heroGradient),
-              borderRadius: BorderRadius.circular(16),
+      body: RefreshIndicator(
+        onRefresh: _onRefresh,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: AppColors.heroGradient),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Text('向大师学表达：逐句拆解经典演讲，看懂每一句为什么动人，再复述练出来。',
+                  style: TextStyle(fontSize: 12.5, height: 1.6, color: Colors.white)),
             ),
-            child: const Text('向大师学表达：逐句拆解经典演讲，看懂每一句为什么动人，再复述练出来。',
-                style: TextStyle(fontSize: 12.5, height: 1.6, color: Colors.white)),
-          ),
-          const SizedBox(height: 14),
-          for (final c in MaterialService.cases) _caseCard(context, c),
-        ],
+            const SizedBox(height: 14),
+            for (final c in MaterialService.cases) _caseCard(context, c),
+          ],
+        ),
       ),
     );
   }
