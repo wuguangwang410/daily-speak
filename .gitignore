@@ -59,3 +59,8 @@ app.*.map.json
 *.bak
 *.bak_*
 *.bak.*
+*.bak-*
+
+# 本地产物目录
+/apk_x/
+/release/
