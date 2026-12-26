@@ -7,7 +7,7 @@ class AppConfig {
   AppConfig._();
 
   /// 应用名称
-  static const String appName = '每日一说';
+  static const String appName = '禾风每日一说';
 
   /// 版本号
   static const String version = '1.0.1';

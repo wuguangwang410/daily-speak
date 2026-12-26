@@ -94,7 +94,7 @@ const List<SpeechCase> kSpeechCases = [
   ),
   SpeechCase(
     id: 'c_original',
-    title: '每日一说·开场范本',
+    title: '禾风每日一说·开场范本',
     author: '原创',
     scene: '职场通用',
     learners: 56000,

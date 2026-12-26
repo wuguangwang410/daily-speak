@@ -80,7 +80,7 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
           ),
           const SizedBox(height: 12),
           const Text(
-            '价格与套餐配置以后台为准；终身会员不含未来增值课程、一对一辅导等增值权益。',
+            '价格与套餐配置以后台为准；会员权益不含课程培训、考级发证、一对一辅导等增值服务。',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 10, color: AppColors.textHint, height: 1.6),
           ),

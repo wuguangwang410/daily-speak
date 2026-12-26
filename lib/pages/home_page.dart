@@ -187,7 +187,7 @@ class HomePageState extends State<HomePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '每日一说',
+                '禾风每日一说',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,

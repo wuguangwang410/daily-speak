@@ -133,6 +133,54 @@ class AuthService {
           'displayName': displayName.trim(),
       });
 
+  /// 发送短信验证码。[scene]：`reset`=找回密码场景（用重置密码模板），缺省=登录/注册。
+  /// 返回 ok 与 dev（true=后端开发态，验证码走日志联调）。
+  Future<({bool ok, String? error, bool dev, int cooldown})> sendSmsCode(
+      String phone, {String? scene}) async {
+    try {
+      final r = await _dio.post('/auth/sms/send', data: {
+        'phone': phone.trim(),
+        if (scene != null && scene.isNotEmpty) 'scene': scene,
+      });
+      final data = r.data is Map ? Map<String, dynamic>.from(r.data as Map) : {};
+      return (
+        ok: data['ok'] == true,
+        error: data['error']?.toString(),
+        dev: data['dev'] == true,
+        cooldown: (data['cooldown'] as num?)?.toInt() ?? 60,
+      );
+    } on DioException catch (e) {
+      return (ok: false, error: _err(e), dev: false, cooldown: 60);
+    } catch (_) {
+      return (ok: false, error: '网络异常，请稍后重试', dev: false, cooldown: 60);
+    }
+  }
+
+  /// 手机号 + 验证码登录（未注册自动开通）。
+  Future<({bool ok, String? error})> smsLogin(
+    String phone,
+    String code, {
+    String? displayName,
+  }) =>
+      _call('/auth/sms/login', {
+        'phone': phone.trim(),
+        'code': code.trim(),
+        if (displayName != null && displayName.isNotEmpty)
+          'displayName': displayName.trim(),
+      });
+
+  /// 手机号 + 验证码校验后重置密码。
+  Future<({bool ok, String? error})> resetPassword(
+    String phone,
+    String code,
+    String newPassword,
+  ) =>
+      _call('/auth/password/reset', {
+        'phone': phone.trim(),
+        'code': code.trim(),
+        'password': newPassword,
+      });
+
   String _err(DioException e) {
     if (e.response?.statusCode == 401) return '账号或密码错误';
     final data = e.response?.data;

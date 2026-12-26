@@ -34,7 +34,7 @@ class AISpeechMasterApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '每日一说',
+      title: '禾风每日一说',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const MainScaffold(),

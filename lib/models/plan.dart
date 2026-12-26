@@ -9,7 +9,7 @@ class PlanItem {
   final num price;
   final String currency;
   final String durationText;
-  final num? periodMonths; // null = 终身会员；正数 = 有效月数
+  final num? periodMonths; // 有效月数；正数 = 月数，null/缺失 = 未配置
   final String perUnit;
   final String tag;
   final bool highlight;
@@ -55,6 +55,6 @@ class PlanItem {
     );
   }
 
-  /// 价格展示串，如 ¥198
+  /// 价格展示串，如 ¥298
   String get priceLabel => '$currency$price';
 }
