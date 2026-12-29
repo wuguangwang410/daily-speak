@@ -204,7 +204,7 @@ class EvaluationReportPage extends StatelessWidget {
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primaryDeep),
               ),
               const SizedBox(height: 4),
-              const Text('朗读时长 00:24', style: TextStyle(fontSize: 10, color: AppColors.primaryDeep)),
+              Text(_durationLabel, style: const TextStyle(fontSize: 10, color: AppColors.primaryDeep)),
             ],
           ),
         ],
@@ -212,12 +212,14 @@ class EvaluationReportPage extends StatelessWidget {
     );
   }
 
-  // 语速百分制评分：字/分越接近 150 越高，过慢(≤90)/过快(≥240)降分
-  double speedScoreOf(double rate) {
-    if (rate <= 0) return 0;
-    if (rate >= 120 && rate <= 180) return 100; // 正式/金句场景化区间
-    final d = rate < 120 ? (120 - rate) : (rate - 180);
-    return (100 - d).clamp(20.0, 100.0).toDouble();
+  // 真实录音时长 mm:ss；服务端未返回 durationMs 时显示占位，不再写死 00:24
+  String get _durationLabel {
+    final ms = result.durationMs;
+    if (ms <= 0) return '朗读时长 --:--';
+    final total = (ms / 1000).round();
+    final m = total ~/ 60;
+    final s = total % 60;
+    return '朗读时长 ${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   String get _modeLabel => switch (result.trainingMode) {
@@ -232,7 +234,7 @@ class EvaluationReportPage extends StatelessWidget {
 
   Widget _buildDims() {
     final rate = result.speechRate;
-    final speedS = speedScoreOf(rate);
+    final speedS = result.speedScore; // 服务端统一口径，前端不再重算语速分
     final dims = <(String, double, String?)>[
       ('语速', speedS, '${rate.round()}字/分'),
       ('停顿控制', result.pauseScore, null),

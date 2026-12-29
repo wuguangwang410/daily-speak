@@ -11,6 +11,8 @@ class AudioEvaluationResult {
   final String? transcript; // 转文字
   final String trainingMode; // follow(跟读) / topic(命题) / free(自由)
   final double speechRate; // 语速（字/分钟）
+  final double speedScore; // 语速分项（服务端统一口径，前端只显示不重算）
+  final int durationMs; // 真实录音时长（毫秒，前端不再写死 00:24）
   final double toneScore; // 语调得分（音高变化×0.5 + 停连协同×0.5）
   final double pauseScore; // 停顿控制得分 0-100
   final double misreadScore; // 错读控制得分（声韵×0.7 + 声调×0.3）
@@ -42,6 +44,8 @@ class AudioEvaluationResult {
     this.transcript,
     this.trainingMode = 'follow',
     this.speechRate = 0,
+    this.speedScore = 0,
+    this.durationMs = 0,
     this.toneScore = 0,
     this.pauseScore = 0,
     this.misreadScore = 0,
@@ -71,6 +75,8 @@ class AudioEvaluationResult {
       transcript: json['transcript'] as String?,
       trainingMode: json['trainingMode']?.toString() ?? 'follow',
       speechRate: (json['speechRate'] as num?)?.toDouble() ?? 0,
+      speedScore: (json['speedScore'] as num?)?.toDouble() ?? 0,
+      durationMs: (json['durationMs'] as num?)?.toInt() ?? 0,
       toneScore: (json['toneScore'] as num?)?.toDouble() ?? 0,
       pauseScore: (json['pauseScore'] as num?)?.toDouble() ?? 0,
       misreadScore: (json['misreadScore'] as num?)?.toDouble() ?? 0,
@@ -146,6 +152,8 @@ class AudioEvaluationResult {
         'transcript': transcript,
         'trainingMode': trainingMode,
         'speechRate': speechRate,
+        'speedScore': speedScore,
+        'durationMs': durationMs,
         'toneScore': toneScore,
         'pauseScore': pauseScore,
         'misreadScore': misreadScore,
@@ -177,6 +185,8 @@ class AudioEvaluationResult {
         transcript: transcript,
         trainingMode: trainingMode,
         speechRate: speechRate,
+        speedScore: speedScore,
+        durationMs: durationMs,
         toneScore: toneScore,
         pauseScore: pauseScore,
         misreadScore: misreadScore,

@@ -34,11 +34,25 @@ class AiToolsPage extends StatelessWidget {
           ),
           title: const Text('AI 辅助工具', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         ),
-        body: const TabBarView(
+        body: Column(
           children: [
-            _WriteTool(),
-            _PracticeTool(),
-            _RewriteTool(),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('当前为演示样例（本地生成），正式 AI 服务接入中',
+                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              ),
+            ),
+            const Expanded(
+              child: TabBarView(
+                children: [
+                  _WriteTool(),
+                  _PracticeTool(),
+                  _RewriteTool(),
+                ],
+              ),
+            ),
           ],
         ),
       ),

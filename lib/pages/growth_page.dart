@@ -79,7 +79,7 @@ class _GrowthPageState extends State<GrowthPage> {
     return sec > 0 ? '$m分$sec秒' : '$m分';
   }
 
-  /// 每个素材的最高分记录
+  /// 每个素材的最高分记录（事实统计，不按口径过滤）
   Map<String, GrowthRecord> get _materialBest {
     final m = <String, GrowthRecord>{};
     for (final r in _records) {
@@ -89,18 +89,34 @@ class _GrowthPageState extends State<GrowthPage> {
     return m;
   }
 
+  /// 当前评分口径的记录（v2 五维）；无 v2 时回退全部（老数据期）。
+  /// 均值/最高分只用同一口径，避免 v1 单维与 v2 五维分数混算失真。
+  List<GrowthRecord> get _currentVersion {
+    final v2 = _records.where((r) => r.scoreVersion == kScoreVersionV2).toList();
+    return v2.isNotEmpty ? v2 : _records;
+  }
+
   double get _avgAll {
-    if (_records.isEmpty) return 0;
-    return _records.map((e) => e.score).reduce((a, b) => a + b) / _records.length;
+    final cur = _currentVersion;
+    if (cur.isEmpty) return 0;
+    return cur.map((e) => e.score).reduce((a, b) => a + b) / cur.length;
   }
 
   double get _avgBest {
-    final best = _materialBest;
-    if (best.isEmpty) return 0;
-    return best.values.map((e) => e.score).reduce((a, b) => a + b) / best.length;
+    final m = <String, GrowthRecord>{};
+    for (final r in _currentVersion) {
+      final cur = m[r.materialId];
+      if (cur == null || r.score > cur.score) m[r.materialId] = r;
+    }
+    if (m.isEmpty) return 0;
+    return m.values.map((e) => e.score).reduce((a, b) => a + b) / m.length;
   }
 
-  double get _maxScore => _records.isEmpty ? 0 : _records.map((e) => e.score).reduce((a, b) => a > b ? a : b);
+  double get _maxScore {
+    final cur = _currentVersion;
+    if (cur.isEmpty) return 0;
+    return cur.map((e) => e.score).reduce((a, b) => a > b ? a : b);
+  }
 
   int get _streakDays {
     final days = <String>{};
