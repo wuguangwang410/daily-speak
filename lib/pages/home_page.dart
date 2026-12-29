@@ -14,7 +14,6 @@ import '../models/user_entitlement.dart';
 import '../services/auth_service.dart';
 import '../services/favorite_service.dart';
 import '../services/material_service.dart';
-import '../services/profile_service.dart';
 import '../services/quota_service.dart';
 import 'ai_tools_page.dart';
 import 'auth_page.dart';
@@ -58,7 +57,9 @@ class HomePageState extends State<HomePage> {
     MaterialService.refresh().then((_) {
       if (mounted) setState(_syncFromMaterials);
     });
-    QuotaService.refresh();
+    QuotaService.refresh().then((_) {
+      if (mounted) setState(() {});
+    });
     _startCarousel();
   }
 
@@ -110,9 +111,7 @@ class HomePageState extends State<HomePage> {
       );
       return;
     }
-    // 会员 → 免费：仅切回免费区查看，保留本地态。
-    await ProfileService.instance.setLocalMember(false);
-    if (mounted) setState(() {});
+    // 会员身份以后端权威态为准，本地不做免费降级；“免费”仅作分区预览，不写持久化，避免误降级。
   }
 
   void _toast(String m) {

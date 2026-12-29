@@ -51,6 +51,12 @@ class TtsService {
   bool _preferMale = false;
   bool get preferMale => _preferMale;
 
+  /// 本地偏好是否已从本地盒初始化完成；远端下发在就绪前一律丢弃。
+  bool _localReady = false;
+
+  /// 偏好操作序号：本地手动切换自增，使在途的远端旧响应失效，防止旧云端值覆盖新选择。
+  int _genderSeq = 0;
+
   /// 启动时从本地盒读取性别偏好；存储不可用时降级默认女声，不抛异常。
   Future<void> initPreference() async {
     try {
@@ -59,10 +65,35 @@ class TtsService {
     } catch (_) {
       _preferMale = false;
     }
+    _localReady = true;
+    _genderSeq = 0;
   }
 
-  /// 切换并持久化范读性别。
+  /// 应用后端账号下发的范读性别偏好（'male' | 'female'）；取值为空或未知时保留本地当前选择。
+  /// 仅在本地初始化完成、且期间用户未再手动切换时应用；否则丢弃这条迟到的远端响应。
+  Future<void> applyGender(String? gender) async {
+    if (!_localReady) return;
+    final seq = _genderSeq;
+    bool? male;
+    if (gender == 'male') {
+      male = true;
+    } else if (gender == 'female') {
+      male = false;
+    } else {
+      return;
+    }
+    if (seq != _genderSeq) return; // 本地已更新，旧云端响应不覆盖
+    _preferMale = male;
+    try {
+      final box = await Hive.openBox<dynamic>(_settingsBox);
+      await box.put(_keyVoiceGender, male ? 'male' : 'female');
+    } catch (_) {}
+  }
+
+  /// 切换并持久化范读性别（仅本地；账号上报由 AuthService 负责）。
+  /// 推进偏好序号，使在途的远端 / 旧保存响应不再覆盖本次本地选择。
   Future<void> setPreferMale(bool male) async {
+    _genderSeq++;
     _preferMale = male;
     try {
       final box = await Hive.openBox<dynamic>(_settingsBox);
@@ -231,7 +262,8 @@ class TtsService {
       final dir = await getTemporaryDirectory();
       final ttsDir = Directory('${dir.path}/tts');
       if (!await ttsDir.exists()) await ttsDir.create(recursive: true);
-      final key = '${vcn}_${text.hashCode}_${text.length}';
+      // 缓存 key 带版本段：后端 TTS 参数口径（音调/语速）调整后，旧坏片自动失效不再命中。
+      final key = 'v2_${vcn}_${text.hashCode}_${text.length}';
 
       // 命中同 key 旧格式缓存（mp3 / wav 任一）直接复用
       for (final ext in ['mp3', 'wav']) {

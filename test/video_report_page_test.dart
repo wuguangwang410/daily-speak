@@ -43,7 +43,8 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: DiagnosisPage()));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 2500));
+    // 测试环境无 path_provider 通道，本地归档需等平台调用超时（3s）后回落空态。
+    await tester.pump(const Duration(seconds: 4));
 
     // 空态：免费用户显示会员引导（有报告时展示列表）
     expect(find.text('诊断'), findsWidgets);

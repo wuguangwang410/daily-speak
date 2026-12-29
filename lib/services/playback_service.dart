@@ -19,6 +19,7 @@ class PlaybackService {
   AudioPlayer? _player;
   AudioPlayer get _p => _player ??= AudioPlayer();
   bool _inited = false;
+  bool _listening = false;
 
   /// 当前播放进度
   final StreamController<Duration> _posCtrl = StreamController<Duration>.broadcast();
@@ -30,15 +31,19 @@ class PlaybackService {
 
   Future<void> _ensureInit() async {
     if (_inited) return;
-    _inited = true;
     final p = _p;
     await p.setReleaseMode(ReleaseMode.stop);
-    p.onPositionChanged.listen((d) {
-      if (!_posCtrl.isClosed) _posCtrl.add(d);
-    });
-    p.onPlayerComplete.listen((_) {
-      if (!_doneCtrl.isClosed) _doneCtrl.add(null);
-    });
+    // 初始化平台调用成功后再置位；失败保持可重试，且监听只挂载一次。
+    if (!_listening) {
+      p.onPositionChanged.listen((d) {
+        if (!_posCtrl.isClosed) _posCtrl.add(d);
+      });
+      p.onPlayerComplete.listen((_) {
+        if (!_doneCtrl.isClosed) _doneCtrl.add(null);
+      });
+      _listening = true;
+    }
+    _inited = true;
   }
 
   Future<bool> playFile(String path) async {

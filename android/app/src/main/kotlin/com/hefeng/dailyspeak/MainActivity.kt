@@ -1,4 +1,4 @@
-package com.aispeechmaster.ai_speech_master
+package com.hefeng.dailyspeak
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine

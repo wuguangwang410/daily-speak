@@ -57,8 +57,16 @@ class AppSession {
 
   static Entitlement current = Entitlement.free;
 
-  /// 会员到期时间（null = 长期/未开通）；过期后即使 level 为 member 也按免费处理。
+  /// 会员到期时间（null = 未开通 / 未确认；过期后即使 level 为 member 也按免费处理）。
   static DateTime? memberExpireAt;
+
+  /// 权益是否已被服务端确认过：启动从本地缓存恢复为 false；成功拉取服务端权益后置 true；
+  /// 会话失效 / 回落免费时重置。请求失败不应把缓存当权威态，但也不直接据此降级。
+  static bool profileConfirmed = false;
+
+  /// 最近一次权益刷新失败的类别（unauthorized / network / server / parse / unknown），
+  /// 仅记录非敏感类别，不含 token、凭据或个人资料。
+  static String? lastRefreshError;
 
   /// 最近一次评测结果（诊断页/成长页读真实六维，替代写死数据）
   static AudioEvaluationResult? latestResult;
@@ -168,6 +176,8 @@ class AppSession {
     deepDiagUsedToday = 0;
     followReadUsedToday = 0;
     quotaFromServer = false;
+    profileConfirmed = false;
+    lastRefreshError = null;
     _quotaDay = _todayKey();
   }
 }

@@ -1,4 +1,4 @@
-package com.aispeechmaster.ai_speech_master
+package com.hefeng.dailyspeak
 
 import android.content.Context
 import android.graphics.Bitmap

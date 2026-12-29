@@ -30,11 +30,11 @@ void main() {
     );
 
     expect(find.text('AI 评测报告'), findsOneWidget);
-    expect(find.text('综合得分'), findsOneWidget);
+    expect(find.text('朗读综合得分'), findsOneWidget);
     expect(find.text('82'), findsOneWidget);
     expect(find.text('语速'), findsOneWidget);
     expect(find.text('停顿控制'), findsOneWidget);
-    expect(find.text('感染力'), findsOneWidget);
+    expect(find.text('声学感染力'), findsOneWidget);
     expect(find.text('转文字'), findsOneWidget);
     expect(find.text('改进建议'), findsOneWidget);
   });

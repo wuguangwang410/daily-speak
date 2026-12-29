@@ -19,17 +19,17 @@ void main() {
     expect(find.text('朗读训练'), findsOneWidget);
 
     // 范文播放条
-    expect(find.text('AI 范读'), findsOneWidget);
+    expect(find.text('AI领读'), findsOneWidget);
 
     // 字体缩放按钮
     expect(find.text('+'), findsOneWidget);
     expect(find.text('-'), findsOneWidget);
 
     // 录音控件
-    expect(find.text('点击开始'), findsOneWidget);
+    expect(find.text('录音开始'), findsOneWidget);
 
     // 金句文本
-    expect(find.textContaining('最好的开场'), findsWidgets);
+    expect(find.textContaining(QuoteData.all.first.text), findsWidgets);
 
     // 触发 initState 自动范读的 Future.delayed(350ms)，并让 async 链走完、释放定时器
     await tester.pump(const Duration(milliseconds: 350));

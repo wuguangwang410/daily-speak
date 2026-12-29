@@ -64,3 +64,10 @@ app.*.map.json
 # 本地产物目录
 /apk_x/
 /release/
+/tmp/
+build_build_log.txt
+
+# Android 签名凭据（禁止入库）
+android/key.properties
+*.jks
+*.keystore

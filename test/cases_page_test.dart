@@ -66,7 +66,7 @@ void main() {
 
     expect(find.text('我有一个梦想'), findsWidgets);
     expect(find.text('精读片段'), findsOneWidget);
-    expect(find.text('逐句六维解析'), findsOneWidget);
+    expect(find.text('逐句解析'), findsOneWidget);
     expect(find.text('跟读评测'), findsOneWidget);
   });
 }

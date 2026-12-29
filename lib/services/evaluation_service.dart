@@ -75,11 +75,16 @@ class EvaluationService {
           status: EvaluationStatus.queued,
         );
       }
+      final status = e.response?.statusCode;
+      if (status == 401) {
+        // 会话被服务端判失效：收敛本地登录态，避免停留“已登录”。
+        await AuthService.instance.invalidateSession();
+      }
       final body = e.response?.data;
       final msg = body is Map ? (body['error']?.toString() ?? '') : '';
       throw EvaluationSubmitException(
-        e.response?.statusCode ?? 0,
-        msg.isEmpty ? '评测服务返回错误（${e.response?.statusCode ?? '未知状态'}）' : msg,
+        status ?? 0,
+        msg.isEmpty ? '评测服务返回错误（${status ?? '未知状态'}）' : msg,
       );
     } catch (e) {
       // 本地录音文件读取等其他异常也如实抛出，不伪造任务

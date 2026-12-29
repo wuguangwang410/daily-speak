@@ -17,13 +17,15 @@ Future<void> main() async {
   await FavoriteService.instance.init();
   await ProfileService.instance.init();
   await AuthService.instance.init();
+  // 本地偏好先就绪，再启动远端读取；远端响应仅在会话一致且本地未再变更时应用。
+  await TtsService.instance.initPreference();
   if (AuthService.instance.isLoggedIn) {
-    // 会话恢复：后台拉取云端合并，不阻塞首屏
+    // 会话恢复：后台拉取云端合并与账号偏好，不阻塞首屏
     SyncService.pull();
+    AuthService.instance.pullPreference();
   }
   // 后台拉取权威会员态与当日额度（游客按设备标识），不阻塞首屏；失败保留本地兜底值
   QuotaService.refresh();
-  await TtsService.instance.initPreference();
   runApp(const AISpeechMasterApp());
 }
 

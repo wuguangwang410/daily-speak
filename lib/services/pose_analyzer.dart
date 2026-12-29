@@ -44,9 +44,6 @@ class PoseAnalyzer {
     if (framePaths.isEmpty) {
       return const PoseMetrics(quality: PoseQuality.insufficient, note: '抽帧失败，请检查视频格式');
     }
-    // 解析第一帧拿真实像素宽：InputImage.fromFilePath 不带 metadata（拿不到宽度），
-    // 晃动幅度必须用「髋X像素 / 图像宽」归一化，否则 320px 视频会算出 -808 这类荒谬分数
-    final imgW = await _firstFrameWidth(framePaths.first);
     final poseDetector = PoseDetector(options: PoseDetectorOptions(model: PoseDetectionModel.base));
     final faceDetector = face.FaceDetector(
       options: face.FaceDetectorOptions(
@@ -56,6 +53,7 @@ class PoseAnalyzer {
       ),
     );
 
+    // 资源在 finally 统一释放：循环、表情分析或评分任一步抛错都不遗留检测器句柄与临时帧。
     final samples = <({double tilt, double slope, double headOff, double hipX})>[];
     var valid = 0;
     // 人脸信号
@@ -63,6 +61,19 @@ class PoseAnalyzer {
     final exprLabels = <ExpressionLabel>[];
     // 手势轨迹（帧索引 + 腕坐标 + 当帧肩宽，用于事件检测与可见率）
     final wristTrack = <({int i, double x, double y, double sw})>[];
+    late final ({
+      bool applied,
+      ExpressionResultV2? result,
+      double? score,
+      double? richness,
+      double? neutralRatio,
+      Map<String, double> categories,
+    }) exprV2;
+
+    try {
+      // 解析第一帧拿真实像素宽：InputImage.fromFilePath 不带 metadata（拿不到宽度），
+      // 晃动幅度必须用「髋X像素 / 图像宽」归一化，否则 320px 视频会算出 -808 这类荒谬分数
+      final imgW = await _firstFrameWidth(framePaths.first);
 
     for (var i = 0; i < framePaths.length; i++) {
       onProgress?.call((i * 100) ~/ framePaths.length);
@@ -99,19 +110,20 @@ class PoseAnalyzer {
         await Future<void>.delayed(const Duration(milliseconds: 1));
       }
     }
-    await poseDetector.close();
-    await faceDetector.close();
-
     // ---- 表情 v2 适配器：先试 v2，跳过/失败/回退时保留 v1 口径 ----
     // 必须在 cleanup 删帧之前跑（v2 需逐帧读取 JPG）。眼神/手势仍由 v1 计算，v2 只覆盖表情。
-    final exprV2 = await _runExpressionV2(
+    exprV2 = await _runExpressionV2(
       framePaths: framePaths,
       formalScene: formalScene,
       fps: _fps,
     );
 
-    // 决策 D3：分析完立即删除全部临时帧
-    await _extractor.cleanup(framePaths);
+    } finally {
+      // 资源释放：无论成功或异常都关闭检测器并清理临时帧，避免遗留句柄与临时文件。
+      try { await poseDetector.close(); } catch (_) {}
+      try { await faceDetector.close(); } catch (_) {}
+      await _extractor.cleanup(framePaths);
+    }
 
     // ---- 肢体语言 ----
     final ratio = framePaths.isEmpty ? 0.0 : valid / framePaths.length;

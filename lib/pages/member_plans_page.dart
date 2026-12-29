@@ -10,6 +10,7 @@ import '../models/plan.dart';
 import '../models/user_entitlement.dart';
 import '../services/order_service.dart';
 import '../services/plan_service.dart';
+import '../services/quota_service.dart';
 import '../widgets/app_ui.dart';
 
 class MemberPlansPage extends StatefulWidget {
@@ -32,6 +33,8 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
   }
 
   Future<void> _load() async {
+    // 进入会员中心前核对权威权益：以服务端确认结果为准，避免本地缓存误判重复引导开通。
+    await QuotaService.refresh();
     await PlanService.refresh();
     if (!mounted) return;
     final list = PlanService.plans;

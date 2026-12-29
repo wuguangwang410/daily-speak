@@ -2,6 +2,8 @@
 /// 视觉：统一使用 widgets/app_ui.dart 组件层；可用入口与待接入能力明确分开。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
@@ -28,15 +30,27 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   /// AI 范读性别偏好：true=男声，false=女声（默认女声）。
   late bool _preferMale;
+  late final StreamSubscription<void> _invalidSub;
 
   @override
   void initState() {
     super.initState();
     _preferMale = TtsService.instance.preferMale;
+    // 会话被服务端判失效（401）后刷新头部登录态，避免长期停留“已登录”。
+    _invalidSub = AuthService.instance.onInvalidated.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _invalidSub.cancel();
+    super.dispose();
   }
 
   Future<void> _pickGender(bool male) async {
     await TtsService.instance.setPreferMale(male);
+    await AuthService.instance.savePreference(male ? 'male' : 'female');
     if (!mounted) return;
     setState(() => _preferMale = male);
   }
