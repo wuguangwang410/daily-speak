@@ -26,7 +26,7 @@ class GrowthRecord {
   /// 绑定的表达框架 id（s1–s11）；空串=不绑框架。
   final String structure;
 
-  /// 场景轴（职场/日常社交/公开演讲等），便于按场景统计与关卡编排。
+  /// 场景轴（人生感悟/社交开场/朋友聚会/职场发言/领导宴请/升学致辞/婚礼致辞），便于按场景统计与关卡编排。
   final String scene;
 
   /// 训练模式：read 跟读 / topic 命题 / free 自由 / video 视频临场。

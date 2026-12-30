@@ -24,8 +24,11 @@ class QuotePage extends StatefulWidget {
 }
 
 class _QuotePageState extends State<QuotePage> {
-  static const _scenes = ['全部', '人生感悟', '日常社交', '家庭仪式', '职场', '高端社交', '公开演讲'];
   String _filter = '全部';
+
+  /// 场景栏：后端 /scenes 下发（MaterialService.scenes），前端仅前置「全部」；
+  /// 后端不可达时 MaterialService.scenes 已回退本地默认 7 场景。
+  List<String> get _scenes => ['全部', ...MaterialService.scenes];
 
   bool get _isMaterial => widget.kindFilter == 'material';
 

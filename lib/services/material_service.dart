@@ -27,6 +27,9 @@ class MaterialService {
   static List<SpeechCase> _cases = kSpeechCases;
   static List<Poem> _poems = PoemData.all;
 
+  /// 素材最终 7 场景：后端 /scenes 下发优先；后端不可达时回退本地默认。
+  static List<String> _scenes = List.of(AppConfig.materialCategories);
+
   /// 进行中的拉取请求：并发进入素材页时复用同一请求，避免重复打后端。
   static Future<void>? _inflight;
 
@@ -38,6 +41,7 @@ class MaterialService {
   static List<Quote> get quotes => List.unmodifiable(_quotes);
   static List<SpeechCase> get cases => List.unmodifiable(_cases);
   static List<Poem> get poems => List.unmodifiable(_poems);
+  static List<String> get scenes => List.unmodifiable(_scenes);
 
   static List<Quote> quotesByScene(String scene) {
     if (scene == '全部') return quotes;
@@ -72,6 +76,9 @@ class MaterialService {
 
   static Future<void> _doRefresh() async {
     try {
+      final sResp = await _dio.get<dynamic>('/scenes');
+      final sList = _parseScenes(sResp.data);
+      if (sList.isNotEmpty) _scenes = sList;
       final qResp = await _dio.get<dynamic>('/materials', queryParameters: {'type': 'quote'});
       final mResp = await _dio.get<dynamic>('/materials', queryParameters: {'type': 'material'});
       final cResp = await _dio.get<dynamic>('/materials', queryParameters: {'type': 'case'});
@@ -96,6 +103,17 @@ class MaterialService {
     if (data is Map && data['items'] is List) {
       return (data['items'] as List)
           .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+    }
+    return [];
+  }
+
+  /// 场景列表：/scenes 返回 { items: ['人生感悟', ...] }，字符串数组。
+  static List<String> _parseScenes(dynamic data) {
+    if (data is Map && data['items'] is List) {
+      return (data['items'] as List)
+          .map((e) => e?.toString() ?? '')
+          .where((s) => s.isNotEmpty)
           .toList();
     }
     return [];

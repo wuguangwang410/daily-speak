@@ -9,7 +9,7 @@ class Quote {
   final String id;
   final String text;
   final String why; // 一句话解读
-  final String scene; // 场景轴：公开演讲/职场/日常社交/人生感悟/高端社交/家庭仪式
+  final String scene; // 场景轴（统一 7 场景）：人生感悟/社交开场/朋友聚会/职场发言/领导宴请/升学致辞/婚礼致辞
   final String ability; // 能力轴：言之有物/重点清晰/共情换位/生动得体等
   final String stage; // 阶段轴：入门/进阶/高阶
   final bool free; // 免费用户可练（免费仅【人生感悟】等基础）
