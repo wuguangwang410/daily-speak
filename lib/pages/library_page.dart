@@ -164,10 +164,10 @@ class _LibraryPageState extends State<LibraryPage> {
 
   Widget _buildChips() {
     return SizedBox(
-      height: 40,
+      height: 46,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
         children: _filters.map((f) {
           final on = _filter == f;
           return Padding(

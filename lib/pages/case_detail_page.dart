@@ -344,7 +344,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
         builder: (_) => RecPage(
           quote: Quote(
             id: caseData.id,
-            text: caseData.excerpt,
+            text: caseData.lines.map((l) => l.text).join(),
             why: caseData.intro,
             scene: caseData.scene,
             ability: '言之有物',
