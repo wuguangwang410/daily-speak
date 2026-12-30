@@ -1,0 +1,26 @@
+workflows:
+  ios-unsigned-ipa:
+    name: 每日一说 iOS 未签名 IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.47.7
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Flutter pub get
+        script: flutter pub get
+      - name: Build unsigned archive
+        script: flutter build ipa --release --no-codesign --dart-define=EVAL_HOST=121.41.103.151
+      - name: Assemble unsigned IPA
+        script: |
+          set -e
+          APP_PATH="$(find build/ios/archive/Runner.xcarchive/Products/Applications -maxdepth 2 -name '*.app' | head -n1)"
+          echo "App bundle: $APP_PATH"
+          rm -rf build/ios/ipa/Payload
+          mkdir -p build/ios/ipa/Payload
+          cp -R "$APP_PATH" build/ios/ipa/Payload/
+          (cd build/ios/ipa && zip -r -q "$CM_BUILD_DIR/daily-speak-unsigned.ipa" Payload)
+          ls -lh "$CM_BUILD_DIR/daily-speak-unsigned.ipa"
+    artifacts:
+      - daily-speak-unsigned.ipa
