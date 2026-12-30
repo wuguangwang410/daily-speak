@@ -939,7 +939,7 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
           ),
         if (_recording)
           const Positioned(
-            top: 12,
+            top: 74,
             right: 12,
             child: _RecBadge(),
           ),
@@ -962,7 +962,38 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
               ),
             ),
           ),
+        // 录制按钮：右上角，与切换摄像头（左上角）同一水平线
+        Positioned(
+          top: 12,
+          right: 12,
+          child: _buildRecordButton(),
+        ),
       ],
+    );
+  }
+
+  /// 录制主按钮（圆形）：右上角与切换摄像头同一水平线；录制中变停止方块。
+  Widget _buildRecordButton() {
+    final canRec = _cameraReady && !_counting;
+    return GestureDetector(
+      onTap: canRec ? _toggleRec : null,
+      child: Container(
+        width: 56,
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: _recording ? AppColors.primary : AppColors.accent,
+          border: Border.all(color: _recording ? AppColors.primary : AppColors.accent, width: 4),
+        ),
+        child: _recording
+            ? Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)),
+              )
+            : const Icon(Icons.videocam, color: Colors.white, size: 26),
+      ),
     );
   }
 
@@ -1016,42 +1047,25 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
   }
 
   Widget _buildControls() {
-    final canRec = _cameraReady && !_counting;
     return Column(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton(
-              onPressed: _recording ? _togglePause : null,
-              icon: Icon(_paused ? Icons.play_arrow : Icons.pause, color: AppColors.textPrimary),
-              tooltip: '暂停/恢复',
-            ),
-            const SizedBox(width: 24),
-            GestureDetector(
-              onTap: canRec ? _toggleRec : null,
-              child: Container(
-                width: 78,
-                height: 78,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _recording ? AppColors.primary : AppColors.accent,
-                  border: Border.all(color: _recording ? AppColors.primary : AppColors.accent, width: 4),
-                ),
-                alignment: Alignment.center,
-                child: _recording
-                    ? Container(width: 30, height: 30, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)))
-                    : const Icon(Icons.videocam, color: Colors.white, size: 32),
+        if (_recording)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: _togglePause,
+                icon: Icon(_paused ? Icons.play_arrow : Icons.pause, color: AppColors.textPrimary),
+                tooltip: '暂停/恢复',
               ),
-            ),
-            const SizedBox(width: 24),
-            IconButton(
-              onPressed: _recording ? _stopRecording : null,
-              icon: const Icon(Icons.stop, color: AppColors.textPrimary),
-              tooltip: '停止并保存',
-            ),
-          ],
-        ),
+              const SizedBox(width: 24),
+              IconButton(
+                onPressed: _stopRecording,
+                icon: const Icon(Icons.stop, color: AppColors.textPrimary),
+                tooltip: '停止并保存',
+              ),
+            ],
+          ),
         const SizedBox(height: 8),
         if (_analyzing)
           Padding(
@@ -1079,7 +1093,7 @@ class _VideoTrainingPageState extends State<VideoTrainingPage> {
                 ? (_recT < AppConfig.minEvalSec
                     ? '录制中 ${_formatDur(_recT)} · 还差 ${AppConfig.minEvalSec - _recT} 秒达门槛'
                     : '录制中 ${_formatDur(_recT)} · 已达时长门槛')
-                : (_counting ? '倒计时准备' : '点击开始（${_lens == CameraLensDirection.front ? '前置' : '后置'}摄像头）'),
+                : (_counting ? '倒计时准备' : '点击右上角录像键开始（${_lens == CameraLensDirection.front ? '前置' : '后置'}摄像头）'),
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
       ],
