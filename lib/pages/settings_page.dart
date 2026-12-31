@@ -10,8 +10,11 @@ import 'package:path_provider/path_provider.dart';
 import '../core/app_colors.dart';
 import '../core/app_config.dart';
 import '../models/user_entitlement.dart';
+import '../services/auth_service.dart';
 import '../services/profile_service.dart';
+import '../services/quota_service.dart';
 import '../widgets/app_ui.dart';
+import 'auth_page.dart';
 import 'legal_page.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -95,6 +98,112 @@ class _SettingsPageState extends State<SettingsPage> {
     return id.length > 8 ? '${id.substring(0, 8)}••••' : id;
   }
 
+  bool get _loggedIn => AuthService.instance.isLoggedIn;
+
+  String get _identityLabel {
+    if (_loggedIn) {
+      final name = AuthService.instance.displayName;
+      if (name != null && name.isNotEmpty) return name;
+      final acct = AuthService.instance.account;
+      if (acct != null && acct.isNotEmpty) return acct;
+      return '已登录账号';
+    }
+    return _deviceLabel;
+  }
+
+  String get _identityDesc => _loggedIn
+      ? '账号：${AuthService.instance.account ?? ''}'
+      : '未登录 · 点击登录账号';
+
+  Future<void> _openAuth() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AuthPage(loginMode: true)),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _logout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('退出登录',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.textPrimary)),
+        content: const Text('退出后回到本机设备识别模式，会员与偏好暂不跟随账号。',
+            style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.6)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消', style: TextStyle(color: AppColors.textHint)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('退出'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await AuthService.instance.logout();
+    // 退出后按游客（设备）重新确认权威会员态
+    await QuotaService.refresh();
+    if (mounted) setState(() {});
+  }
+
+  Widget _accountRow() {
+    final logged = _loggedIn;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: _openAuth,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            const UiIconTile(Icons.account_circle_outlined, size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('账号登录',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    logged
+                        ? '已登录 · ${AuthService.instance.account ?? AuthService.instance.displayName ?? ''}'
+                        : '登录后跨设备同步会员与偏好',
+                    style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            if (logged)
+              TextButton(
+                onPressed: _logout,
+                child: const Text('退出登录',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+              )
+            else
+              const Row(
+                children: [
+                  Text('去登录',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                  SizedBox(width: 2),
+                  Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final member = AppSession.isMember;
@@ -112,6 +221,8 @@ class _SettingsPageState extends State<SettingsPage> {
           UiSectionTitle(title: '账户与身份', padding: EdgeInsets.zero),
           const SizedBox(height: 8),
           UiCard(
+            tappable: true,
+            onTap: _openAuth,
             child: Row(
               children: [
                 const UiIconTile(Icons.badge_outlined, size: 38),
@@ -120,15 +231,17 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_deviceLabel,
+                      Text(_identityLabel,
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                       const SizedBox(height: 3),
-                      const Text('当前按本机设备识别，账号登录即将接入',
-                          style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+                      Text(_identityDesc,
+                          style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
                 UiTag(text: member ? '会员' : '免费用户'),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
               ],
             ),
           ),
@@ -147,11 +260,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   '打卡与练习提醒即将上线',
                 ),
                 const Divider(height: 1),
-                _pendingRow(
-                  Icons.account_circle_outlined,
-                  '账号登录',
-                  '账号体系建设中，暂以设备为准',
-                ),
+                _accountRow(),
               ],
             ),
           ),
