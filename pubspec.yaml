@@ -59,6 +59,8 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   mediapipe_face_mesh: ^3.3.0
+  # iOS 会员内购（StoreKit 2）：查询商品 / 发起购买 / 监听交易 / 上送后端验证
+  in_app_purchase: ^3.2.1
 
 dev_dependencies:
   flutter_test:

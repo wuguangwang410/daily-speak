@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 import '../models/plan.dart';
 import '../models/user_entitlement.dart';
+import '../services/iap_service.dart';
 import '../services/order_service.dart';
 import '../services/plan_service.dart';
 import '../services/quota_service.dart';
@@ -110,11 +111,12 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
     );
   }
 
-  /// 下单 → 沙箱支付 → 刷新权威会员态；当前为沙箱演示，不产生真实扣款。
+  /// 下单支付：iOS 走苹果内购（StoreKit 2）；Android/其他平台走沙箱闭环（商户号未开通）。
   Future<void> _onCheckout() async {
     final plan = _selected;
     if (plan == null || _paying) return;
 
+    final isIap = IapService.instance.supported;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -122,7 +124,9 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('确认开通', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.textPrimary)),
         content: Text(
-          '所选套餐：${plan.title}（${plan.priceLabel}）\n当前为沙箱演示环境，不产生真实扣款。',
+          isIap
+              ? '所选套餐：${plan.title}（${plan.priceLabel}）\n将通过苹果 App Store 完成支付。'
+              : '所选套餐：${plan.title}（${plan.priceLabel}）\n当前为沙箱演示环境，不产生真实扣款。',
           style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.7),
         ),
         actions: [
@@ -141,6 +145,14 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _paying = true);
+    if (isIap) {
+      final outcome = await IapService.instance.buy(plan);
+      if (!mounted) return;
+      setState(() => _paying = false);
+      await _showIapResult(outcome);
+      return;
+    }
+
     final res = await OrderService.checkout(plan);
     if (!mounted) return;
     setState(() => _paying = false);
@@ -165,6 +177,44 @@ class _MemberPlansPageState extends State<MemberPlansPage> {
       ),
     );
     if (res.ok && mounted) setState(() {});
+  }
+
+  /// iOS 内购结果反馈：success 已到账；pending 已扣款、交易留队列补发；cancelled 未完成。
+  Future<void> _showIapResult(IapOutcome outcome) async {
+    String title;
+    String content;
+    switch (outcome) {
+      case IapOutcome.success:
+        title = '开通成功';
+        content = '会员已生效，可返回首页使用全部会员能力。';
+        break;
+      case IapOutcome.pending:
+        title = '支付已提交';
+        content = '苹果已收到付款，会员权益正在到账，请稍后在会员中心刷新查看。';
+        break;
+      case IapOutcome.cancelled:
+        title = '未完成支付';
+        content = '你已取消支付，或内购暂不可用。';
+        break;
+    }
+    if (!mounted) return;
+    if (outcome == IapOutcome.success) setState(() {});
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.textPrimary)),
+        content: Text(content, style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.7)),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(minimumSize: const Size(0, 36), backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('好的'),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _headCard(bool member) {
